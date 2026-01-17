@@ -5,10 +5,10 @@ from src.database.connection import SessionDep
 from src.database.models import User
 from src.utils.time import TimeUtils
 
-router = APIRouter()
+router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.post("/signup/", tags=["users"])
+@router.post("/signup/")
 async def signup_user(user: User, session: SessionDep) -> dict:
     try:
         user.created_at = TimeUtils.get_current_time()
@@ -24,7 +24,7 @@ async def signup_user(user: User, session: SessionDep) -> dict:
         return {"message": str(e), "user": None}
 
 
-@router.post("/login/", tags=["users"])
+@router.post("/login/")
 async def login_user(user: User, session: SessionDep) -> dict:
     try:
         with session.begin():
@@ -43,7 +43,7 @@ async def login_user(user: User, session: SessionDep) -> dict:
         return {"message": str(e), "user": None}
 
 
-@router.get("/", tags=["users"])
+@router.get("/")
 async def get_user(email: str, session: SessionDep) -> dict:
     try:
         with session.begin():
@@ -62,7 +62,7 @@ async def get_user(email: str, session: SessionDep) -> dict:
         return {"message": str(e), "user": None}
 
 
-@router.get("/prefs", tags=["users"])
+@router.get("/prefs")
 async def get_user_prefs(email: EmailStr, session: SessionDep) -> dict:
     try:
         with session.begin():

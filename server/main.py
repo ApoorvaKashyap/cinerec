@@ -28,4 +28,4 @@ async def health_check() -> dict:
     return {"status": "healthy"}
 
 
-app.include_router(users.router)
+app.include_router(users.router, prefix="/api/v1")
