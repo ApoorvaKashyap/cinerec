@@ -3,6 +3,9 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from src.database.connection import create_db_and_tables
 from src.routers import users
 
@@ -15,7 +18,29 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
     # Shutdown tasks
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+FAVICON_PATH = "/static/images/favicon.ico"
+
+
+@app.get("/docs", include_in_schema=False)
+def overridden_swagger() -> HTMLResponse:
+    return get_swagger_ui_html(
+        openapi_url="/openapi.json",
+        title="CineRec - Swagger UI",
+        swagger_favicon_url=FAVICON_PATH,
+    )
+
+
+@app.get("/redoc", include_in_schema=False)
+def overridden_redoc() -> HTMLResponse:
+    return get_redoc_html(
+        openapi_url="/openapi.json",
+        title="CineRec - ReDoc",
+        redoc_favicon_url=FAVICON_PATH,
+    )
 
 
 @app.get("/")
@@ -26,6 +51,11 @@ async def get_home() -> dict:
 @app.get("/health")
 async def health_check() -> dict:
     return {"status": "healthy"}
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon() -> FileResponse:
+    return FileResponse(FAVICON_PATH)
 
 
 app.include_router(users.router, prefix="/api/v1")
