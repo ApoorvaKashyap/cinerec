@@ -1,7 +1,9 @@
 from fastapi import APIRouter
+from pydantic import EmailStr
 
 from src.database.connection import SessionDep
 from src.database.models import User
+from src.utils.time import TimeUtils
 
 router = APIRouter()
 
@@ -9,6 +11,7 @@ router = APIRouter()
 @router.post("/signup/", tags=["users"])
 async def signup_user(user: User, session: SessionDep) -> dict:
     try:
+        user.created_at = TimeUtils.get_current_time()
         session.add(user)
         session.commit()
         session.refresh(user)
@@ -30,8 +33,13 @@ async def login_user(user: User, session: SessionDep) -> dict:
                 return {"message": "User not found", "user": None}
             if user.password != user_db.password:
                 return {"message": "Incorrect password", "user": None}
+            user_db.last_login = TimeUtils.get_current_time()
+            session.add(user_db)
+            session.commit()
+            session.refresh(user_db)
             return {"message": "User logged in successfully", "user": user_db}
     except Exception as e:
+        session.rollback()
         return {"message": str(e), "user": None}
 
 
@@ -55,7 +63,7 @@ async def get_user(email: str, session: SessionDep) -> dict:
 
 
 @router.get("/prefs", tags=["users"])
-async def get_user_prefs(email: str, session: SessionDep) -> dict:
+async def get_user_prefs(email: EmailStr, session: SessionDep) -> dict:
     try:
         with session.begin():
             user_db = session.query(User).filter(User.email == email).first()
