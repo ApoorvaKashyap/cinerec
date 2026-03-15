@@ -381,6 +381,9 @@ $RECYCLE.BIN/
 
 .plan.md
 node_modules
+input/
+data/
+output/
 
 # Output
 .output
