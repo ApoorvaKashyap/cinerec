@@ -59,6 +59,7 @@ dependencies = [
     { name = "loguru" },
     { name = "polars" },
     { name = "psycopg", extra = ["binary", "pool"] },
+    { name = "python-multipart" },
     { name = "sqlmodel" },
 ]
 
@@ -76,6 +77,7 @@ requires-dist = [
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "polars", specifier = ">=1.39.0" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.2" },
+    { name = "python-multipart", specifier = ">=0.0.21" },
     { name = "sqlmodel", specifier = ">=0.0.31" },
 ]
 

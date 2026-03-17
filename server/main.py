@@ -7,7 +7,7 @@ from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from src.database.connection import create_db_and_tables
-from src.routers import users
+from src.routers import users, utils
 
 
 @asynccontextmanager
@@ -59,3 +59,4 @@ async def favicon() -> FileResponse:
 
 
 app.include_router(users.router, prefix="/api/v1")
+app.include_router(utils.router, prefix="/utils/v1")
