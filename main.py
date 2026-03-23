@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+
 from src.database.connection import create_db_and_tables
 from src.routers import users, utils
 
@@ -22,7 +23,7 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
-FAVICON_PATH = "/static/images/favicon.ico"
+FAVICON_PATH = "static/images/favicon.ico"
 
 
 @app.get("/docs", include_in_schema=False)
