@@ -2,20 +2,21 @@ from collections.abc import Generator
 from typing import Annotated
 
 from fastapi import Depends
-from sqlmodel import Session, create_engine
+from sqlalchemy import create_engine, inspect
+from sqlalchemy.orm import Session
 
 from src.constants import DATABASE_URL
-
-# connect_args = {"check_same_thread": False} # For SQLite, not needed for PostgreSQL
+from src.database.models import Base
 
 engine = create_engine(DATABASE_URL)
 
 
 def create_db_and_tables() -> None:
-    from src.database.models import SQLModel
-
+    inspector = inspect(engine)
     print("Creating database tables...")
-    SQLModel.metadata.create_all(engine)
+    for table in Base.metadata.tables.values():
+        if not inspector.has_table(table.name):
+            table.create(engine)
 
 
 def get_session() -> Generator[Session]:

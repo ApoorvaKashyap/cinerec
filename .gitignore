@@ -406,3 +406,11 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Alembic
+# Never commit the database URL or any local env overrides
+alembic.ini.local
+
+# Alembic cache and temporary files
+migrations/__pycache__/
+migrations/versions/__pycache__/

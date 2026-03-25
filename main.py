@@ -3,10 +3,12 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
+from src.constants import FRONTEND_URL
 from src.database.connection import create_db_and_tables
 from src.routers import users, utils
 
@@ -58,6 +60,14 @@ async def health_check() -> dict:
 async def favicon() -> FileResponse:
     return FileResponse(FAVICON_PATH)
 
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[FRONTEND_URL],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(users.router, prefix="/api/v1")
 app.include_router(utils.router, prefix="/utils/v1")

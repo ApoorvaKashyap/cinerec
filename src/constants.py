@@ -12,4 +12,17 @@ class THEMES(Enum):
     System = 0
 
 
-DATABASE_URL = f"postgresql+psycopg://{os.getenv('DB_USER')}:{os.getenv('DB_PASS')}@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
+# Database URL — add DB_USER, DB_PASS, DB_HOST, DB_PORT, DB_NAME to your .env file
+DATABASE_URL = (
+    f"postgresql+psycopg://{os.getenv('DB_USER')}:{os.getenv('DB_PASS')}"
+    f"@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
+)
+
+# JWT — add SECRET_KEY to your .env file
+SECRET_KEY = os.getenv("SECRET_KEY", "change-me-in-production")
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 60
+REFRESH_TOKEN_EXPIRE_DAYS = 7
+
+# Frontend URL — add FRONTEND_URL to your .env file
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")

@@ -4,12 +4,15 @@ version = "0.1.0"
 description = "Server for CineRec"
 requires-python = ">=3.14"
 dependencies = [
+    "alembic>=1.18.4",
     "fastapi[standard]>=0.128.0",
     "loguru>=0.7.3",
     "polars>=1.39.0",
     "psycopg[binary,pool]>=3.3.2",
+    "pwdlib[argon2]>=0.3.0",
+    "pyjwt>=2.12.1",
     "python-multipart>=0.0.21",
-    "sqlmodel>=0.0.31",
+    "sqlalchemy>=2.0.48",
 ]
 
 [dependency-groups]

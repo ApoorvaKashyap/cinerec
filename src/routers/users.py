@@ -1,6 +1,13 @@
-from fastapi import APIRouter
-from pydantic import EmailStr
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
 
+from src.app.auth import (
+    create_access_token,
+    create_refresh_token,
+    hash_password,
+    verify_password,
+)
+from src.app.schemas import AuthResponse, LoginRequest, SignUpRequest
 from src.database.connection import SessionDep
 from src.database.models import User
 from src.utils.time import TimeUtils
@@ -8,73 +15,60 @@ from src.utils.time import TimeUtils
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.post("/signup/")
-async def signup_user(user: User, session: SessionDep) -> dict:
-    try:
-        user.created_at = TimeUtils.get_current_time()
-        session.add(user)
-        session.commit()
-        session.refresh(user)
-        return {
-            "message": "User created successfully",
-            "user": {"id": user.id, "email": user.email, "name": user.name},
-        }
-    except Exception as e:
-        session.rollback()
-        return {"message": str(e), "user": None}
+@router.post(
+    "/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED
+)
+async def signup(body: SignUpRequest, session: SessionDep) -> AuthResponse:
+    # Check if email already exists
+    existing = session.execute(
+        select(User).where(User.email == body.email)
+    ).scalar_one_or_none()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists",
+        )
+
+    user = User(
+        name=body.name,
+        email=body.email,
+        password_hash=hash_password(body.password),
+        created_at=TimeUtils.get_current_time(),
+    )
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+
+    return AuthResponse(
+        access_token=create_access_token(user.id, user.role),
+        refresh_token=create_refresh_token(user.id),
+        user={"id": user.id, "name": user.name, "email": user.email, "role": user.role},
+    )
 
 
-@router.post("/login/")
-async def login_user(user: User, session: SessionDep) -> dict:
-    try:
-        with session.begin():
-            user_db = session.query(User).filter(User.email == user.email).first()
-            if not user_db:
-                return {"message": "User not found", "user": None}
-            if user.password != user_db.password:
-                return {"message": "Incorrect password", "user": None}
-            user_db.last_login = TimeUtils.get_current_time()
-            session.add(user_db)
-            session.commit()
-            session.refresh(user_db)
-            return {"message": "User logged in successfully", "user": user_db}
-    except Exception as e:
-        session.rollback()
-        return {"message": str(e), "user": None}
+@router.post("/login", response_model=AuthResponse)
+async def login(body: LoginRequest, session: SessionDep) -> AuthResponse:
+    user = session.execute(
+        select(User).where(User.email == body.email)
+    ).scalar_one_or_none()
 
+    # Same error for wrong email or wrong password — don't leak which one
+    if not user or not verify_password(body.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password"
+        )
 
-@router.get("/")
-async def get_user(email: str, session: SessionDep) -> dict:
-    try:
-        with session.begin():
-            user_db = session.query(User).filter(User.email == email).first()
-            if not user_db:
-                return {"message": "User not found", "user": None}
-            return {
-                "message": "User found",
-                "user": {
-                    "id": user_db.id,
-                    "email": user_db.email,
-                    "name": user_db.name,
-                },
-            }
-    except Exception as e:
-        return {"message": str(e), "user": None}
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Account is deactivated"
+        )
 
+    user.last_login = TimeUtils.get_current_time()
+    session.add(user)
+    session.commit()
 
-@router.get("/prefs")
-async def get_user_prefs(email: EmailStr, session: SessionDep) -> dict:
-    try:
-        with session.begin():
-            user_db = session.query(User).filter(User.email == email).first()
-            if not user_db:
-                return {"message": "User not found", "user": None}
-            return {
-                "message": "User found",
-                "user": {
-                    "id": user_db.id,
-                    "theme_preference": user_db.theme_preference,
-                },
-            }
-    except Exception as e:
-        return {"message": str(e), "user": None}
+    return AuthResponse(
+        access_token=create_access_token(user.id, user.role),
+        refresh_token=create_refresh_token(user.id),
+        user={"id": user.id, "name": user.name, "email": user.email, "role": user.role},
+    )
