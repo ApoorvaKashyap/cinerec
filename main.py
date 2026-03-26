@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from loguru import logger
 
 from src.constants import FRONTEND_URL
 from src.database.connection import create_db_and_tables
@@ -16,7 +17,16 @@ from src.routers import users, utils
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
     # Startup tasks
+    logger.add(
+        "/var/log/cinerec/cinerec.log",
+        diagnose=False,
+        retention="10 days",
+        enqueue=True,
+        format="{time:YYYY-MM-DD at HH:mm:ss} | {level} | {name} | {message}",
+    )
+    logger.info("Starting up")
     create_db_and_tables()
+
     yield
     # Shutdown tasks
 

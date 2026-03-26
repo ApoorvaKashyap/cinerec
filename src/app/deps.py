@@ -1,7 +1,7 @@
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from sqlmodel import select
+from sqlalchemy import select
 
 from src.app.auth import decode_token
 from src.database.connection import SessionDep
@@ -22,7 +22,7 @@ def get_current_user(
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
-    user = session.exec(select(User).where(User.id == user_id)).first()
+    user = session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
     if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"

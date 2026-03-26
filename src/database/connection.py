@@ -2,6 +2,7 @@ from collections.abc import Generator
 from typing import Annotated
 
 from fastapi import Depends
+from loguru import logger
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
 
@@ -13,7 +14,7 @@ engine = create_engine(DATABASE_URL)
 
 def create_db_and_tables() -> None:
     inspector = inspect(engine)
-    print("Creating database tables...")
+    logger.info("Creating database tables...")
     for table in Base.metadata.tables.values():
         if not inspector.has_table(table.name):
             table.create(engine)

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
+from loguru import logger
 from sqlalchemy import select
 
 from src.app.auth import (
@@ -24,6 +25,7 @@ async def signup(body: SignUpRequest, session: SessionDep) -> AuthResponse:
         select(User).where(User.email == body.email)
     ).scalar_one_or_none()
     if existing:
+        logger.warning(f"User {body.email} attempted to sign up with an existing email")
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An account with this email already exists",
@@ -38,6 +40,8 @@ async def signup(body: SignUpRequest, session: SessionDep) -> AuthResponse:
     session.add(user)
     session.commit()
     session.refresh(user)
+
+    logger.info(f"User {user.id} signed up successfully")
 
     return AuthResponse(
         access_token=create_access_token(user.id, user.role),
@@ -54,11 +58,15 @@ async def login(body: LoginRequest, session: SessionDep) -> AuthResponse:
 
     # Same error for wrong email or wrong password — don't leak which one
     if not user or not verify_password(body.password, user.password_hash):
+        logger.warning(
+            f"User {body.email} attempted to log in with invalid credentials"
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password"
         )
 
     if not user.is_active:
+        logger.warning(f"User {user.id} attempted to log in but is deactivated")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Account is deactivated"
         )
@@ -66,6 +74,8 @@ async def login(body: LoginRequest, session: SessionDep) -> AuthResponse:
     user.last_login = TimeUtils.get_current_time()
     session.add(user)
     session.commit()
+
+    logger.info(f"User {user.id} logged in successfully")
 
     return AuthResponse(
         access_token=create_access_token(user.id, user.role),
