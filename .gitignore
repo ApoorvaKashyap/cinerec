@@ -384,6 +384,10 @@ node_modules
 input/
 data/
 output/
+.logs/
+logs/
+*.log
+.idea/
 
 # Output
 .output

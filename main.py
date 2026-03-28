@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
@@ -11,24 +12,30 @@ from loguru import logger
 
 from src.constants import FRONTEND_URL
 from src.database.connection import create_db_and_tables
-from src.routers import users, utils
+from src.routers import dashboard, users, utils
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
     # Startup tasks
+    LOG_DIR = Path(".logs")
+    LOG_DIR.mkdir(exist_ok=True)
     logger.add(
-        "/var/log/cinerec/cinerec.log",
+        LOG_DIR / "cinerec.log",
+        rotation="10 MB",  # new file every 10 MB
+        retention="7 days",  # keep last 7 days
+        compression="zip",  # compress old logs
+        level="INFO",
         diagnose=False,
-        retention="10 days",
         enqueue=True,
-        format="{time:YYYY-MM-DD at HH:mm:ss} | {level} | {name} | {message}",
+        format="{time:YYYY-MM-DD HH:MM:ss} | {level} | {name}:{line} | {message}",
     )
     logger.info("Starting up")
     create_db_and_tables()
 
     yield
     # Shutdown tasks
+    logger.info("Shutting down")
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
@@ -81,3 +88,4 @@ app.add_middleware(
 
 app.include_router(users.router, prefix="/api/v1")
 app.include_router(utils.router, prefix="/utils/v1")
+app.include_router(dashboard.router, prefix="/api/v1")

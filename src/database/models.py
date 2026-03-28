@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from src.utils.time import TimeUtils
 
@@ -34,3 +36,63 @@ class User(Base):
         Integer, default=0, server_default="0"
     )
     role: Mapped[str] = mapped_column(String(20), default="user", server_default="user")
+
+    ratings: Mapped[list[Rating]] = relationship(back_populates="user")
+    watch_history: Mapped[list[WatchHistory]] = relationship(back_populates="user")
+    watchlist: Mapped[list[Watchlist]] = relationship(back_populates="user")
+
+
+class Rating(Base):
+    __tablename__ = "rating"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id"), nullable=False, index=True
+    )
+    movie_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    rating_value: Mapped[float] = mapped_column(Float, nullable=False)
+    genre_tag: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    review: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=TimeUtils.get_current_time,
+        server_default="now()",
+    )
+
+    user: Mapped[User] = relationship(back_populates="ratings")
+
+
+class WatchHistory(Base):
+    __tablename__ = "watch_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id"), nullable=False, index=True
+    )
+    movie_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    genre_tag: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    watched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=TimeUtils.get_current_time,
+        server_default="now()",
+    )
+    watch_duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="watch_history")
+
+
+class Watchlist(Base):
+    __tablename__ = "watchlist"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id"), nullable=False, index=True
+    )
+    movie_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    added_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=TimeUtils.get_current_time,
+        server_default="now()",
+    )
+
+    user: Mapped[User] = relationship(back_populates="watchlist")
