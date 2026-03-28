@@ -40,6 +40,9 @@ class User(Base):
     ratings: Mapped[list[Rating]] = relationship(back_populates="user")
     watch_history: Mapped[list[WatchHistory]] = relationship(back_populates="user")
     watchlist: Mapped[list[Watchlist]] = relationship(back_populates="user")
+    questionnaire_responses: Mapped[list[QuestionnaireResponse]] = relationship(
+        back_populates="user"
+    )
 
 
 class Rating(Base):
@@ -96,3 +99,21 @@ class Watchlist(Base):
     )
 
     user: Mapped[User] = relationship(back_populates="watchlist")
+
+
+class QuestionnaireResponse(Base):
+    __tablename__ = "questionnaire_response"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id"), nullable=False, index=True
+    )
+    question_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    answer_key: Mapped[str] = mapped_column(String(1), nullable=False)  # A, B, C, or D
+    answered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=TimeUtils.get_current_time,
+        server_default="now()",
+    )
+
+    user: Mapped[User] = relationship(back_populates="questionnaire_responses")

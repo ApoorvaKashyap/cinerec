@@ -54,3 +54,17 @@ class DashboardResponse(BaseModel):
     watchlist: list[MovieCard]
     recently_rated: list[MovieCard]
     stats: DashboardStats
+
+
+class QuestionnaireSubmitRequest(BaseModel):
+    answers: dict[int, str]  # {question_id: answer_key} e.g. {1: "A", 2: "C"}
+
+
+class QuestionnaireStatusResponse(BaseModel):
+    completed: bool
+    answered_count: int
+    total: int
+
+
+class QuestionnaireAnswersResponse(BaseModel):
+    answers: dict[int, str]  # {question_id: answer_key}
