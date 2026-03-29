@@ -34,3 +34,7 @@ PARQUET_PATH = Path(os.getenv("PARQUET_PATH", "data/"))
 
 # TMDB Image Base URL
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
+
+# Questionnaire
+TOTAL_QUESTIONS = 10
+VALID_KEYS = {"A", "B", "C", "D"}
