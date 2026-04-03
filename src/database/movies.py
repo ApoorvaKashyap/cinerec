@@ -151,3 +151,24 @@ def get_movies_by_genre(genre: str, limit: int = 20) -> list[dict]:
         .to_dicts()
     )
     return [format_movie(r) for r in rows]
+
+
+def get_all_genres() -> list[str]:
+    if not PARQUET_PATH.exists():
+        return []
+
+    rows = (
+        get_lazy_frame()
+        .select("genres")
+        .filter(pl.col("genres").is_not_null())
+        .collect()
+        .to_series()
+        .to_list()
+    )
+
+    genres: set[str] = set()
+    for genre_str in rows:
+        if genre_str:
+            for g in genre_str.split(","):
+                genres.add(g.strip())
+    return sorted(genres)

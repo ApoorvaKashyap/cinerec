@@ -36,6 +36,10 @@ class User(Base):
         Integer, default=0, server_default="0"
     )
     role: Mapped[str] = mapped_column(String(20), default="user", server_default="user")
+    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    top_genres: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )  # comma-separated
 
     ratings: Mapped[list[Rating]] = relationship(back_populates="user")
     watch_history: Mapped[list[WatchHistory]] = relationship(back_populates="user")

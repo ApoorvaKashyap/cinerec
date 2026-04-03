@@ -10,9 +10,9 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
-from src.constants import FRONTEND_URL
+from src.constants import AVATAR_DIR, FRONTEND_URL
 from src.database.connection import create_db_and_tables
-from src.routers import dashboard, questionnaire, users, utils
+from src.routers import dashboard, movies, questionnaire, users, utils
 
 
 @asynccontextmanager
@@ -41,6 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/media", StaticFiles(directory=AVATAR_DIR.parent), name="media")
 
 FAVICON_PATH = "static/images/favicon.ico"
 
@@ -90,3 +91,4 @@ app.include_router(users.router, prefix="/api/v1")
 app.include_router(utils.router, prefix="/utils/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(questionnaire.router, prefix="/api/v1")
+app.include_router(movies.router, prefix="/api/v1")
