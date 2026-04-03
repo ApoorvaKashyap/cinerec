@@ -2,7 +2,17 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from src.utils.time import TimeUtils
@@ -43,6 +53,9 @@ class User(Base):
     questionnaire_responses: Mapped[list[QuestionnaireResponse]] = relationship(
         back_populates="user"
     )
+    ml_state: Mapped[UserMLState | None] = relationship(
+        back_populates="user", uselist=False
+    )
 
 
 class Rating(Base):
@@ -80,6 +93,7 @@ class WatchHistory(Base):
         server_default="now()",
     )
     watch_duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    watch_completion_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     user: Mapped[User] = relationship(back_populates="watch_history")
 
@@ -108,12 +122,111 @@ class QuestionnaireResponse(Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("user.id"), nullable=False, index=True
     )
+    preference_text: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding_vector: Mapped[list[float]] = mapped_column(
+        JSONB, nullable=False
+    )  # 384-dim sentence-transformer embedding stored as JSONB array of floats
+    submitted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=TimeUtils.get_current_time,
+        server_default="now()",
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", index=True
+    )
+
+    user: Mapped[User] = relationship(back_populates="questionnaire_responses")
+    answers: Mapped[list[QuestionnaireAnswer]] = relationship(
+        back_populates="response", cascade="all, delete-orphan"
+    )
+    retakes_as_previous: Mapped[list[QuestionnaireRetake]] = relationship(
+        back_populates="previous_response",
+        foreign_keys="QuestionnaireRetake.previous_response_id",
+    )
+    retakes_as_new: Mapped[list[QuestionnaireRetake]] = relationship(
+        back_populates="new_response",
+        foreign_keys="QuestionnaireRetake.new_response_id",
+    )
+
+
+class QuestionnaireAnswer(Base):
+    __tablename__ = "questionnaire_answer"
+    __table_args__ = (
+        UniqueConstraint(
+            "response_id", "question_id", name="uq_answer_response_question"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    response_id: Mapped[int] = mapped_column(
+        ForeignKey("questionnaire_response.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     question_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    answer_key: Mapped[str] = mapped_column(String(1), nullable=False)  # A, B, C, or D
-    answered_at: Mapped[datetime] = mapped_column(
+    # Multi-select: stores all chosen option keys e.g. ['A', 'C']
+    answer_keys: Mapped[list[str]] = mapped_column(ARRAY(String(1)), nullable=False)
+
+    response: Mapped[QuestionnaireResponse] = relationship(back_populates="answers")
+
+
+class QuestionnaireRetake(Base):
+    __tablename__ = "questionnaire_retake"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id"), nullable=False, index=True
+    )
+    previous_response_id: Mapped[int] = mapped_column(
+        ForeignKey("questionnaire_response.id"), nullable=False
+    )
+    new_response_id: Mapped[int] = mapped_column(
+        ForeignKey("questionnaire_response.id"), nullable=False
+    )
+    confidence_before: Mapped[float] = mapped_column(Float, nullable=False)
+    # confidence_after = confidence_before * 0.75
+    confidence_after: Mapped[float] = mapped_column(Float, nullable=False)
+    retaken_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=TimeUtils.get_current_time,
         server_default="now()",
     )
 
-    user: Mapped[User] = relationship(back_populates="questionnaire_responses")
+    previous_response: Mapped[QuestionnaireResponse] = relationship(
+        back_populates="retakes_as_previous",
+        foreign_keys=[previous_response_id],
+    )
+    new_response: Mapped[QuestionnaireResponse] = relationship(
+        back_populates="retakes_as_new",
+        foreign_keys=[new_response_id],
+    )
+
+
+class UserMLState(Base):
+    __tablename__ = "user_ml_state"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id"), unique=True, nullable=False, index=True
+    )
+    last_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=TimeUtils.get_current_time,
+        server_default="now()",
+        onupdate=TimeUtils.get_current_time,
+    )
+
+    # confidence = 1 - exp(-0.1 * weighted_signal_count)
+    # Signal weights: explicit rating=1.0, watched>80%=0.8, watched 40-80%=0.3, watchlist add=0.2
+    # On questionnaire retake: confidence *= 0.75
+    behaviour_confidence: Mapped[float] = mapped_column(
+        Float, default=0.0, server_default="0.0", nullable=False
+    )
+    weighted_signal_count: Mapped[float] = mapped_column(
+        Float, default=0.0, server_default="0.0", nullable=False
+    )
+
+    # 384-dim behaviour-derived user vector. NULL until first liked interaction.
+    behaviour_vector: Mapped[list[float] | None] = mapped_column(JSONB, nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="ml_state")
