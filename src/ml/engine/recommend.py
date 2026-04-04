@@ -17,7 +17,6 @@ def _blend_vectors(
         user_vector = (1 - confidence) * questionnaire + confidence * behaviour
     Falls back to questionnaire vector if behaviour_vector is None.
     """
-
     if behaviour_vector is None or behaviour_confidence == 0.0:
         return questionnaire_vector
 
@@ -63,8 +62,11 @@ def get_recommendations(
     embeddings_df = pl.DataFrame(
         {
             "movie_id": movie_ids,
-            "embedding": raw_embeddings.tolist(),
+            "embedding_vector": pl.Series(raw_embeddings.tolist()),
         }
     )
+    ranked = ranked.join(embeddings_df, on="movie_id", how="left")
+
     final = mmr_rerank(ranked, user_vector, k=k)
+
     return final["movie_id"].to_list()

@@ -52,7 +52,7 @@ def generate_embeddings() -> None:
             all_embeddings.extend(vectors.tolist())
 
             if (start // BATCH_SIZE) % 10 == 0:
-                logger.info(f"  Encoded {min(start + BATCH_SIZE, total):,} / {total:,}")
+                logger.info(f"Encoded {min(start + BATCH_SIZE, total):,} / {total:,}")
 
         embeddings_df = pl.DataFrame(
             {

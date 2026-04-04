@@ -34,6 +34,6 @@ def main(movielens_dir: str) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        print("Usage: python -m src.ml.evaluation.run <movielens_dir>")
+        print("Usage: python -m src.ml.evaluation.eval_run <movielens_dir>")
         sys.exit(1)
     main(sys.argv[1])
