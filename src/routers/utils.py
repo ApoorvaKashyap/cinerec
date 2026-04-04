@@ -1,18 +1,25 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from loguru import logger
 from rq.worker import Worker
+
+from src.app.deps import require_admin
+from src.database.models import User
 
 router = APIRouter(tags=["utils"])
 
 
 @router.get("/")
-async def utils() -> dict[str, list[str]]:
+async def utils(user: User = Depends(require_admin)) -> dict[str, list[str]]:
+    logger.info(f"Utils info requested by {user.id}")
     return {"available": ["redis", "workers"]}
 
 
 @router.get("/redis")
-async def redis_health(request: Request) -> dict[str, str]:
+async def redis_health(
+    request: Request, user: User = Depends(require_admin)
+) -> dict[str, str]:
     """Check Redis connection status."""
+    logger.info(f"Redis health check requested by {user.id}")
     try:
         conn = request.app.state.queue.connection
         conn.ping()
@@ -24,8 +31,9 @@ async def redis_health(request: Request) -> dict[str, str]:
 
 
 @router.get("/workers")
-async def worker_status(request: Request) -> dict:
+async def worker_status(request: Request, user: User = Depends(require_admin)) -> dict:
     """List all active RQ workers and their current jobs."""
+    logger.info(f"Worker status requested by {user.id}")
     try:
         conn = request.app.state.queue.connection
         workers = Worker.all(connection=conn)

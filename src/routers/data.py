@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from loguru import logger
 from rq.job import Job
 
-from app.deps import require_admin
+from src.app.deps import require_admin
 from src.constants import PARQUET_PATH
 from src.database.ingestion import convert_to_parquet
 from src.database.models import User
