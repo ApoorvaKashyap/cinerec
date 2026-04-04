@@ -28,9 +28,11 @@ REFRESH_TOKEN_EXPIRE_DAYS = 7
 # Frontend URL — add FRONTEND_URL to your .env file
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
-# Parquet File Location
+# Data File Locations
 PARQUET_NAME = os.getenv("PARQUET_NAME", "movies")  # no extension required
 PARQUET_PATH = Path(os.getenv("PARQUET_PATH", "data/"))
+STATIC_PATH = Path(os.getenv("STATIC_PATH", "static/data/"))
+QUESTIONNAIRE_PATH = STATIC_PATH / "questionnaire.json"
 
 # TMDB Image Base URL
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
