@@ -2,13 +2,15 @@ import asyncio
 import json
 from collections.abc import AsyncGenerator
 
-from fastapi import APIRouter, Request, UploadFile
+from fastapi import APIRouter, Depends, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from loguru import logger
 from rq.job import Job
 
+from app.deps import require_admin
 from src.constants import PARQUET_PATH
 from src.database.ingestion import convert_to_parquet
+from src.database.models import User
 from src.ml.tasks.worker import run_pipeline_rebuild
 
 router = APIRouter(tags=["data"])
@@ -16,34 +18,32 @@ router = APIRouter(tags=["data"])
 POLL_INTERVAL = 2  # seconds between job status polls
 
 
-# ── Ingestion ──────────────────────────────────────────────────────────────────
-
-
 @router.post("/ingestion")
-async def create_upload_file(file: UploadFile) -> dict[str, str]:
+async def create_upload_file(
+    file: UploadFile, user: User = Depends(require_admin)
+) -> dict[str, str]:
     if await convert_to_parquet(file):
-        logger.warning(f"Failed to convert file {file.filename} to parquet")
+        logger.warning(
+            f"Failed to convert file {file.filename} to parquet by {user.id}"
+        )
         return {"status": "error"}
-    logger.info(f"File {file.filename} converted to parquet successfully")
+    logger.info(f"File {file.filename} converted to parquet successfully by {user.id}")
     return {"status": "success"}
 
 
-# ── Pipeline ───────────────────────────────────────────────────────────────────
-
-
 @router.post("/pipeline/rebuild")
-async def trigger_pipeline_rebuild(request: Request) -> dict[str, str]:
+async def trigger_pipeline_rebuild(
+    request: Request, user: User = Depends(require_admin)
+) -> dict[str, str]:
     """
     Enqueue a full ML pipeline rebuild via RQ.
     Returns immediately while the rebuild runs in the background.
     """
     queue = request.app.state.queue
     job = queue.enqueue(run_pipeline_rebuild)
-    logger.info(f"Pipeline rebuild enqueued — job ID: {job.id}")
+    logger.info(f"Pipeline rebuild enqueued by {user.id} — job ID: {job.id}")
     return {"status": "enqueued", "job_id": job.id}
 
-
-# ── Evaluation ─────────────────────────────────────────────────────────────────
 
 EVAL_BATCH_SIZE = 100  # users per batch — tune based on worker count
 
@@ -52,6 +52,7 @@ EVAL_BATCH_SIZE = 100  # users per batch — tune based on worker count
 async def trigger_evaluation(
     request: Request,
     movielens_dir: str,
+    user: User = Depends(require_admin),
 ) -> dict[str, str]:
     """
     Split evaluation into batches, enqueue one RQ job per batch,
@@ -94,6 +95,7 @@ async def trigger_evaluation(
     logger.info(
         f"Evaluation enqueued — {len(batch_jobs)} batches, aggregator job: {aggregator_job.id}"
     )
+    logger.info(f"Evaluation triggered by {user.id}")
     return {
         "status": "enqueued",
         "job_id": aggregator_job.id,
@@ -141,11 +143,14 @@ async def _evaluation_event_generator(job_id: str, request: Request) -> AsyncGen
 
 
 @router.get("/evaluation/stream/{job_id}")
-async def stream_evaluation(job_id: str, request: Request) -> StreamingResponse:
+async def stream_evaluation(
+    job_id: str, request: Request, user: User = Depends(require_admin)
+) -> StreamingResponse:
     """
     SSE endpoint — poll RQ job status every 2 seconds and stream
     progress events to the client. Sends final metrics on completion.
     """
+    logger.info(f"Evaluation stream requested by {user.id}")
     return StreamingResponse(
         _evaluation_event_generator(job_id, request),
         media_type="text/event-stream",
