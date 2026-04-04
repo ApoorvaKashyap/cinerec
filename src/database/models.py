@@ -225,7 +225,12 @@ class UserMLState(Base):
     weighted_signal_count: Mapped[float] = mapped_column(
         Float, default=0.0, server_default="0.0", nullable=False
     )
-
+    # Counts only positive signals (is_positive=True) — used as n in the
+    # behaviour vector running average, kept separate from weighted_signal_count
+    # which drives confidence and includes non-positive signals
+    positive_signal_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
     # 384-dim behaviour-derived user vector. NULL until first liked interaction.
     behaviour_vector: Mapped[list[float] | None] = mapped_column(JSONB, nullable=True)
 
