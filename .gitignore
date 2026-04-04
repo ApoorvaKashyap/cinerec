@@ -383,6 +383,7 @@ $RECYCLE.BIN/
 node_modules
 input/
 data/
+!static/data/
 output/
 .logs/
 logs/
