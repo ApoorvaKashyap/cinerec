@@ -40,3 +40,7 @@ TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
 # Questionnaire
 TOTAL_QUESTIONS = 10
 VALID_KEYS = {"A", "B", "C", "D"}
+
+# Redis
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
