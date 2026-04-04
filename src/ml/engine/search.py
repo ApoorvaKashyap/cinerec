@@ -1,22 +1,28 @@
 import numpy as np
 import polars as pl
 from loguru import logger
+from sentence_transformers import SentenceTransformer
 
-from src.ml.config import EMBEDDINGS_PATH
+from src.ml.config import EMBEDDING_MODEL, EMBEDDINGS_PATH
 
 # Module-level cache — loaded once at startup
 _movie_ids: np.ndarray | None = None
 _embeddings_matrix: np.ndarray | None = None  # L2-normalised, for cosine search
 _raw_embeddings: np.ndarray | None = None  # unnormalised, for MMR
 _metadata: pl.DataFrame | None = None
+_model: SentenceTransformer | None = None
 
 
 def load_embeddings() -> None:
     """
-    Load movie_embeddings.parquet into memory and cache the normalised
-    embeddings matrix. Called once at application startup.
+    Load movie_embeddings.parquet into memory, cache the normalised
+    embeddings matrix, and load the sentence-transformer model.
+    Called once at application startup.
     """
-    global _movie_ids, _embeddings_matrix, _raw_embeddings, _metadata
+    global _movie_ids, _embeddings_matrix, _raw_embeddings, _metadata, _model
+
+    logger.info(f"Loading embedding model: {EMBEDDING_MODEL}")
+    _model = SentenceTransformer(EMBEDDING_MODEL)
 
     logger.info(f"Loading embeddings from {EMBEDDINGS_PATH}")
     df = pl.read_parquet(EMBEDDINGS_PATH)
@@ -35,6 +41,13 @@ def load_embeddings() -> None:
     _metadata = df.drop("embedding_vector")
 
     logger.info(f"Embeddings loaded — {len(_movie_ids):,} movies in catalog")
+
+
+def get_model() -> SentenceTransformer:
+    """Return the cached sentence-transformer model."""
+    if _model is None:
+        raise RuntimeError("Model not loaded — call load_embeddings() at startup")
+    return _model
 
 
 def cosine_search(user_vector: list[float]) -> pl.DataFrame:
