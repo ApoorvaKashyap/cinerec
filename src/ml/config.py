@@ -46,6 +46,7 @@ HIDDEN_GEM_WEIGHTS = {
 # MMR re-ranking — lambda=0.7 is relevance-leaning but still diverse
 MMR_LAMBDA = 0.7
 TOP_K = 20
+MMR_CANDIDATE_POOL = 100
 
 # Confidence scoring — confidence = 1 - exp(-CONFIDENCE_LAMBDA * weighted_signal_count)
 CONFIDENCE_LAMBDA = 0.1
