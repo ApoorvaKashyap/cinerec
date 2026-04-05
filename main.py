@@ -109,12 +109,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(dashboard.router, prefix="/api/v1")
+app.include_router(data.router, prefix="/data/v1")
+app.include_router(movies.router, prefix="/api/v1")
+app.include_router(questionnaire.router, prefix="/api/v1")
+app.include_router(ratings.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")
 app.include_router(utils.router, prefix="/utils/v1")
-app.include_router(dashboard.router, prefix="/api/v1")
-app.include_router(questionnaire.router, prefix="/api/v1")
-app.include_router(data.router, prefix="/data/v1")
-app.include_router(ratings.router, prefix="/api/v1")
 app.include_router(watch_history.router, prefix="/api/v1")
-app.include_router(movies.router, prefix="/api/v1")
 app.include_router(watchlist.router, prefix="/api/v1")
