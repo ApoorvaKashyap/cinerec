@@ -20,7 +20,8 @@ POLL_INTERVAL = 2  # seconds between job status polls
 
 @router.post("/ingestion")
 async def create_upload_file(
-    file: UploadFile, user: User = Depends(require_admin)
+    file: UploadFile,
+    user: User = Depends(require_admin),  # noqa: B008
 ) -> dict[str, str]:
     if await convert_to_parquet(file):
         logger.warning(
@@ -33,7 +34,8 @@ async def create_upload_file(
 
 @router.post("/pipeline/rebuild")
 async def trigger_pipeline_rebuild(
-    request: Request, user: User = Depends(require_admin)
+    request: Request,
+    user: User = Depends(require_admin),  # noqa: B008
 ) -> dict[str, str]:
     """
     Enqueue a full ML pipeline rebuild via RQ.
@@ -52,7 +54,7 @@ EVAL_BATCH_SIZE = 100  # users per batch — tune based on worker count
 async def trigger_evaluation(
     request: Request,
     movielens_dir: str,
-    user: User = Depends(require_admin),
+    user: User = Depends(require_admin),  # noqa: B008
 ) -> dict[str, str]:
     """
     Split evaluation into batches, enqueue one RQ job per batch,
@@ -93,7 +95,8 @@ async def trigger_evaluation(
     )
 
     logger.info(
-        f"Evaluation enqueued — {len(batch_jobs)} batches, aggregator job: {aggregator_job.id}"
+        f"Evaluation enqueued — {len(batch_jobs)} batches, "
+        f"aggregator job: {aggregator_job.id}"
     )
     logger.info(f"Evaluation triggered by {user.id}")
     return {
@@ -144,7 +147,9 @@ async def _evaluation_event_generator(job_id: str, request: Request) -> AsyncGen
 
 @router.get("/evaluation/stream/{job_id}")
 async def stream_evaluation(
-    job_id: str, request: Request, user: User = Depends(require_admin)
+    job_id: str,
+    request: Request,
+    user: User = Depends(require_admin),  # noqa: B008
 ) -> StreamingResponse:
     """
     SSE endpoint — poll RQ job status every 2 seconds and stream

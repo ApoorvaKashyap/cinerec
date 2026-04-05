@@ -22,7 +22,7 @@ def _average_liked_embeddings(
     if not vectors:
         return None
     n = len(vectors)
-    return [sum(col) / n for col in zip(*vectors)]
+    return [sum(col) / n for col in zip(*vectors, strict=False)]
 
 
 def _ndcg(hit: bool, rank: int) -> float:

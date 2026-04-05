@@ -12,7 +12,7 @@ from loguru import logger
 from redis import Redis
 from rq import Queue
 
-from src.constants import FRONTEND_URL
+from src.constants import AVATAR_DIR, FRONTEND_URL
 from src.database.connection import create_db_and_tables
 from src.ml.config import EMBEDDINGS_PATH
 from src.ml.engine.search import load_embeddings
@@ -52,7 +52,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
         load_embeddings()
     else:
         logger.warning(
-            "Embeddings not found — run pipeline first via POST /data/v1/pipeline/rebuild"
+            "Embeddings not found — run pipeline first via "
+            "POST /data/v1/pipeline/rebuild"
         )
     app.state.queue = task_queue
     yield
@@ -61,6 +62,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/media", StaticFiles(directory=AVATAR_DIR.parent), name="media")
 
 FAVICON_PATH = "static/images/favicon.ico"
 

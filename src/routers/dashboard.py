@@ -24,7 +24,7 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 @router.get("/recommendations", response_model=list[MovieCard])
 def get_dashboard_recommendations(
     session: SessionDep,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[MovieCard]:
     # Get active questionnaire response
     active_response = session.execute(
@@ -37,7 +37,8 @@ def get_dashboard_recommendations(
     # Fall back to top rated if no questionnaire response
     if active_response is None or not EMBEDDINGS_PATH.exists():
         logger.info(
-            f"No questionnaire or embeddings for user {current_user.id} — using top rated"
+            f"No questionnaire or embeddings for user {current_user.id} "
+            "— using top rated"
         )
         movies = get_top_rated(limit=10)
         return [MovieCard(**m) for m in movies]
@@ -88,7 +89,7 @@ def get_dashboard_recommendations(
 @router.get("/watchlist", response_model=list[MovieCard])
 def get_watchlist(
     session: SessionDep,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[MovieCard]:
     watchlist_ids = (
         session.execute(
@@ -112,7 +113,7 @@ def get_watchlist(
 @router.get("/recently-rated", response_model=list[MovieCard])
 def get_recently_rated(
     session: SessionDep,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[MovieCard]:
     rated_ids = (
         session.execute(
@@ -138,7 +139,7 @@ def get_recently_rated(
 @router.get("/stats", response_model=DashboardStats)
 def get_stats(
     session: SessionDep,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> DashboardStats:
     now = TimeUtils.get_current_time()
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)

@@ -106,7 +106,8 @@ def _update_behaviour_vector(state: UserMLState, movie_id: int) -> None:
         state.behaviour_vector = movie_embedding.tolist()
     else:
         current = np.array(state.behaviour_vector, dtype=np.float32)
-        # n = positive signals before this one — incremented by caller after this returns
+        # n = positive signals before this one — incremented by caller
+        # after this returns
         n = state.positive_signal_count
         updated = (current * n + movie_embedding) / (n + 1)
         state.behaviour_vector = updated.tolist()
@@ -147,7 +148,8 @@ def run_evaluation_batch(
 
     result = evaluate_batch(user_ids, user_ratings_map, embeddings_index, genres_index)
     logger.info(
-        f"RQ task: evaluation batch {batch_id} complete — {result['evaluated']} evaluated"
+        f"RQ task: evaluation batch {batch_id} complete — "
+        f"{result['evaluated']} evaluated"
     )
     return result
 

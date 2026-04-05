@@ -7,7 +7,7 @@ from src.app.auth import decode_token
 from src.database.connection import SessionDep
 from src.database.models import User
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/users/login", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/users/token", auto_error=False)
 
 
 def get_current_user(

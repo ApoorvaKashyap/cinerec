@@ -20,7 +20,7 @@ VALID_QUESTION_IDS = set(range(1, TOTAL_QUESTIONS + 1))
 @router.get("/status", response_model=QuestionnaireStatusResponse)
 def get_questionnaire_status(
     session: SessionDep,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> QuestionnaireStatusResponse:
     active_response = session.execute(
         select(QuestionnaireResponse).where(
@@ -66,7 +66,8 @@ def submit_questionnaire_route(
     if invalid:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Invalid answer keys: {invalid}. Each question needs at least one of A, B, C, D.",
+            detail=f"Invalid answer keys: {invalid}. "
+            "Each question needs at least one of A, B, C, D.",
         )
 
     submit_questionnaire(

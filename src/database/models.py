@@ -46,6 +46,10 @@ class User(Base):
         Integer, default=0, server_default="0"
     )
     role: Mapped[str] = mapped_column(String(20), default="user", server_default="user")
+    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    top_genres: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )  # comma-separated
 
     ratings: Mapped[list[Rating]] = relationship(back_populates="user")
     watch_history: Mapped[list[WatchHistory]] = relationship(back_populates="user")
@@ -217,7 +221,8 @@ class UserMLState(Base):
     )
 
     # confidence = 1 - exp(-0.1 * weighted_signal_count)
-    # Signal weights: explicit rating=1.0, watched>80%=0.8, watched 40-80%=0.3, watchlist add=0.2
+    # Signal weights: explicit rating=1.0, watched>80%=0.8, watched 40-80%=0.3,
+    # watchlist add=0.2
     # On questionnaire retake: confidence *= 0.75
     behaviour_confidence: Mapped[float] = mapped_column(
         Float, default=0.0, server_default="0.0", nullable=False

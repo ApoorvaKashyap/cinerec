@@ -41,7 +41,7 @@ def filter_catalog() -> int:
         & (pl.col("runtime") >= MIN_RUNTIME)
         & (pl.col("runtime") <= MAX_RUNTIME)
         & (pl.col("status") == "Released")
-        & (pl.col("adult") == False)
+        & (~pl.col("adult"))
         & (pl.col("overview").is_not_null() & (pl.col("overview") != ""))
         & (pl.col("genres").is_not_null() & (pl.col("genres") != ""))
         & (pl.col("release_year") >= MIN_RELEASE_YEAR)
@@ -58,7 +58,8 @@ def filter_catalog() -> int:
 
     after_dedup = df.select(pl.len()).collect().item()
     logger.info(
-        f"After deduplication: {after_dedup:,} (dropped {after_filter - after_dedup:,} duplicates)"
+        f"After deduplication: {after_dedup:,} "
+        f"(dropped {after_filter - after_dedup:,} duplicates)"
     )
 
     df.sink_parquet(MOVIES_FILTERED_PATH)

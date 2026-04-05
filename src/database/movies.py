@@ -2,7 +2,7 @@ from pathlib import Path
 
 import polars as pl
 
-from src.constants import PARQUET_NAME, PARQUET_PATH, TMDB_IMAGE_BASE
+from src.constants import TMDB_IMAGE_BASE, TMDB_PARQUET
 from src.ml.config import MOVIES_FILTERED_PATH
 
 
@@ -16,12 +16,12 @@ def get_lazy_frame() -> pl.LazyFrame:
 
 
 def get_raw_lf() -> pl.LazyFrame:
-    if not Path(f"{PARQUET_PATH}/{PARQUET_NAME}.parquet").exists():
+    if not Path(f"{TMDB_PARQUET}").exists():
         raise FileNotFoundError(
-            f"Filtered movies Parquet not found at {PARQUET_PATH}/{PARQUET_NAME}.parquet. "
+            f"Filtered movies Parquet not found at {TMDB_PARQUET}. "
             "Run the ingestion pipeline first via POST /data/v1/ingestion."
         )
-    return pl.scan_parquet(MOVIES_FILTERED_PATH)
+    return pl.scan_parquet(TMDB_PARQUET)
 
 
 def format_movie(row: dict) -> dict:
@@ -114,3 +114,24 @@ def get_movies_by_genre(genre: str, limit: int = 20) -> list[dict]:
         .to_dicts()
     )
     return [format_movie(r) for r in rows]
+
+
+def get_all_genres() -> list[str]:
+    if not TMDB_PARQUET.exists():
+        return []
+
+    rows = (
+        get_lazy_frame()
+        .select("genres")
+        .filter(pl.col("genres").is_not_null())
+        .collect()
+        .to_series()
+        .to_list()
+    )
+
+    genres: set[str] = set()
+    for genre_str in rows:
+        if genre_str:
+            for g in genre_str.split(","):
+                genres.add(g.strip().lower())
+    return sorted(genres)
