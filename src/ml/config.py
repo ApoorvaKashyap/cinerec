@@ -1,8 +1,8 @@
-from src.constants import PARQUET_PATH
+from src.constants import PARQUET_DIR
 
 # Paths
-EMBEDDINGS_PATH = PARQUET_PATH / "movie_embeddings.parquet"
-MOVIES_FILTERED_PATH = PARQUET_PATH / "movies_filtered.parquet"
+EMBEDDINGS_PATH = PARQUET_DIR / "movie_embeddings.parquet"
+MOVIES_FILTERED_PATH = PARQUET_DIR / "movies_filtered.parquet"
 
 # Embedding Model
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"

@@ -1,7 +1,7 @@
 import polars as pl
 from loguru import logger
 
-from src.constants import PARQUET_NAME, PARQUET_PATH
+from src.constants import TMDB_PARQUET
 from src.ml.config import (
     MAX_RUNTIME,
     MIN_RELEASE_YEAR,
@@ -18,7 +18,7 @@ def filter_catalog() -> int:
     and write movies_filtered.parquet. Returns the number of movies in
     the filtered catalog.
     """
-    raw_path = PARQUET_PATH / f"{PARQUET_NAME}.parquet"
+    raw_path = TMDB_PARQUET
     filtered_path = MOVIES_FILTERED_PATH
 
     logger.info(f"Filtering catalog from {raw_path} to {filtered_path}")

@@ -25,6 +25,7 @@ from src.routers import (
     users,
     utils,
     watch_history,
+    watchlist,
 )
 
 # RQ queue — available app-wide via app.state.queue
@@ -116,3 +117,4 @@ app.include_router(data.router, prefix="/data/v1")
 app.include_router(ratings.router, prefix="/api/v1")
 app.include_router(watch_history.router, prefix="/api/v1")
 app.include_router(movies.router, prefix="/api/v1")
+app.include_router(watchlist.router, prefix="/api/v1")

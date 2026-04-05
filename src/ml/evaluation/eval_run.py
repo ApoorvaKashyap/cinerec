@@ -4,7 +4,7 @@ from datetime import datetime
 
 from loguru import logger
 
-from src.constants import PARQUET_PATH
+from src.constants import PARQUET_DIR
 from src.ml.engine.search import load_embeddings
 from src.ml.evaluation.metrics import (
     aggregate_results,
@@ -48,7 +48,7 @@ def main(movielens_dir: str) -> None:
         "metrics": results,
     }
 
-    output_path = PARQUET_PATH / "evaluation_results.json"
+    output_path = PARQUET_DIR / "evaluation_results.json"
     with open(output_path, "w") as f:
         json.dump(output, f, indent=2)
 

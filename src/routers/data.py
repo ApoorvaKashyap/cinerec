@@ -8,7 +8,7 @@ from loguru import logger
 from rq.job import Job
 
 from src.app.deps import require_admin
-from src.constants import PARQUET_PATH
+from src.constants import PARQUET_DIR
 from src.database.ingestion import convert_to_parquet
 from src.database.models import User
 from src.ml.tasks.worker import run_pipeline_rebuild
@@ -85,7 +85,7 @@ async def trigger_evaluation(
     ]
 
     # Enqueue aggregator — runs only after all batch jobs complete
-    output_path = str((PARQUET_PATH / "evaluation_results.json").absolute())
+    output_path = str((PARQUET_DIR / "evaluation_results.json").absolute())
     aggregator_job = queue.enqueue(
         run_evaluation_aggregate,
         [job.id for job in batch_jobs],
@@ -124,7 +124,7 @@ async def _evaluation_event_generator(job_id: str, request: Request) -> AsyncGen
                 last_status = current_status
 
             if current_status == "finished":
-                results_path = PARQUET_PATH / "evaluation_results.json"
+                results_path = PARQUET_DIR / "evaluation_results.json"
                 if results_path.exists():
                     with open(results_path) as f:
                         metrics = json.load(f)

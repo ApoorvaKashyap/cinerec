@@ -74,7 +74,7 @@ class QuestionnaireAnswersResponse(BaseModel):
 
 class RatingSubmitRequest(BaseModel):
     movie_id: int
-    rating_value: float = Field(..., ge=0.5, le=10.0)
+    rating_value: float = Field(..., ge=0.5, le=5.0)
     review: str | None = None
 
 
