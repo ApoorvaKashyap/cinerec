@@ -3,21 +3,18 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 
-from fastapi import (
-    APIRouter,
-    Depends,
-    File,
-    HTTPException,
-    UploadFile,
-    status,
-)
+import jwt
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from fastapi.security import OAuth2PasswordRequestForm
 from loguru import logger
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from sqlalchemy import delete, select
 
 from src.app.auth import (
     create_access_token,
     create_refresh_token,
+    decode_token,
     hash_password,
     verify_password,
 )
@@ -45,12 +42,16 @@ from src.database.movies import get_all_genres
 from src.utils.time import TimeUtils
 
 router = APIRouter(prefix="/users", tags=["users"])
+limiter = Limiter(key_func=get_remote_address)
 
 
 @router.post(
     "/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED
 )
-async def signup(body: SignUpRequest, session: SessionDep) -> AuthResponse:
+@limiter.limit("5/minute")
+async def signup(
+    request: Request, body: SignUpRequest, session: SessionDep
+) -> AuthResponse:
     # Check if email already exists
     existing = session.execute(
         select(User).where(User.email == body.email)
@@ -88,7 +89,10 @@ async def signup(body: SignUpRequest, session: SessionDep) -> AuthResponse:
 
 
 @router.post("/login", response_model=AuthResponse)
-async def login(body: LoginRequest, session: SessionDep) -> AuthResponse:
+@limiter.limit("5/minute")
+async def login(
+    request: Request, body: LoginRequest, session: SessionDep
+) -> AuthResponse:
     user = session.execute(
         select(User).where(User.email == body.email)
     ).scalar_one_or_none()
@@ -361,3 +365,54 @@ async def delete_account(
     logger.info(f"User {current_user.id} deleted account")
 
     return {"message": "Account deleted successfully"}
+
+
+@router.post("/refresh", response_model=AuthResponse)
+def refresh_token(request: Request, session: SessionDep) -> AuthResponse:
+    token = request.cookies.get("refresh_token")
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="No refresh token provided"
+        )
+
+    try:
+        payload = decode_token(token)
+        if payload.get("type") != "refresh":
+            logger.error(f"Invalid token type: {payload.get('type')}")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
+            )
+
+        user_id = int(payload["sub"])
+    except jwt.ExpiredSignatureError as e:
+        logger.error(f"Refresh token expired: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired"
+        ) from e
+    except (jwt.InvalidTokenError, KeyError) as e:
+        logger.error(f"Invalid refresh token: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
+        ) from e
+
+    user = session.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+
+    if not user or not user.is_active:
+        logger.error(f"User {user_id} not found or inactive")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"User {user_id} not found or inactive",
+        )
+
+    logger.info(f"Token refreshed for user {user.id}")
+    return AuthResponse(
+        access_token=create_access_token(user.id, user.role),
+        refresh_token=create_refresh_token(user.id),
+        user={
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "avatar_url": user.avatar_url,
+        },
+    )

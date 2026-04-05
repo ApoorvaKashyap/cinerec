@@ -11,6 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from loguru import logger
 from redis import Redis
 from rq import Queue
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from src.constants import AVATAR_DIR, FRONTEND_URL
 from src.database.connection import create_db_and_tables
@@ -64,6 +67,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 app.mount("/media", StaticFiles(directory=AVATAR_DIR.parent), name="media")
+
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
+
 
 FAVICON_PATH = "static/images/favicon.ico"
 

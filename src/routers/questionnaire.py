@@ -4,12 +4,13 @@ from sqlalchemy import select
 
 from src.app.deps import get_current_user
 from src.app.schemas import (
+    QuestionnaireAnswersResponse,
     QuestionnaireStatusResponse,
     QuestionnaireSubmitRequest,
 )
 from src.constants import TOTAL_QUESTIONS
 from src.database.connection import SessionDep
-from src.database.models import QuestionnaireResponse, User
+from src.database.models import QuestionnaireAnswer, QuestionnaireResponse, User
 from src.ml.engine.questionnaire import submit_questionnaire
 
 router = APIRouter(prefix="/questionnaire", tags=["questionnaire"])
@@ -38,6 +39,34 @@ def get_questionnaire_status(
         answered_count=TOTAL_QUESTIONS if completed else 0,
         total=TOTAL_QUESTIONS,
     )
+
+
+@router.get("/answers", response_model=QuestionnaireAnswersResponse)
+def get_questionnaire_answers(
+    session: SessionDep, current_user: User = Depends(get_current_user)
+) -> QuestionnaireAnswersResponse:  # noqa: B008
+    active_response = session.execute(
+        select(QuestionnaireResponse).where(
+            QuestionnaireResponse.user_id == current_user.id,
+            QuestionnaireResponse.is_active == True,  # noqa: E712
+        )
+    ).scalar_one_or_none()
+    if active_response is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No active questionnaire found",
+        )
+    answer_rows = (
+        session.execute(
+            select(QuestionnaireAnswer).where(
+                QuestionnaireAnswer.response_id == active_response.id,
+            )
+        )
+        .scalars()
+        .all()
+    )
+    answers = {row.question_id: row.answer_keys for row in answer_rows}
+    return QuestionnaireAnswersResponse(answers=answers)
 
 
 @router.post("/submit", status_code=status.HTTP_201_CREATED)
