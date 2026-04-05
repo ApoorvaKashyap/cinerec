@@ -1,15 +1,16 @@
 import polars as pl
 
-from src.constants import PARQUET_PATH, TMDB_IMAGE_BASE
+from src.constants import TMDB_IMAGE_BASE
+from src.ml.config import MOVIES_FILTERED_PATH
 
 
 def get_lazy_frame() -> pl.LazyFrame:
-    if not PARQUET_PATH.exists():
+    if not MOVIES_FILTERED_PATH.exists():
         raise FileNotFoundError(
-            f"Movies parquet not found at {PARQUET_PATH}. "
-            "Upload a CSV via the admin endpoint first."
+            f"Filtered movies Parquet not found at {MOVIES_FILTERED_PATH}. "
+            "Run the pipeline first via POST /data/v1/pipeline/rebuild."
         )
-    return pl.scan_parquet(PARQUET_PATH)
+    return pl.scan_parquet(MOVIES_FILTERED_PATH)
 
 
 def format_movie(row: dict) -> dict:
@@ -33,31 +34,33 @@ def format_movie(row: dict) -> dict:
     }
 
 
+MOVIE_COLUMNS = [
+    "id",
+    "title",
+    "vote_average",
+    "vote_count",
+    "release_date",
+    "runtime",
+    "overview",
+    "tagline",
+    "genres",
+    "poster_path",
+    "backdrop_path",
+    "original_language",
+    "popularity",
+    "imdb_id",
+]
+
+
 def get_movies_by_ids(movie_ids: list[int]) -> list[dict]:
     rows = (
         get_lazy_frame()
         .filter(pl.col("id").is_in(movie_ids))
-        .select(
-            [
-                "id",
-                "title",
-                "vote_average",
-                "vote_count",
-                "release_date",
-                "runtime",
-                "overview",
-                "tagline",
-                "genres",
-                "poster_path",
-                "backdrop_path",
-                "original_language",
-                "popularity",
-                "imdb_id",
-            ]
-        )
+        .select(MOVIE_COLUMNS)
         .collect()
         .to_dicts()
     )
+    # Preserve recommendation order
     id_order = {mid: i for i, mid in enumerate(movie_ids)}
     rows.sort(key=lambda r: id_order.get(r["id"], 9999))
     return [format_movie(row) for row in rows]
@@ -67,24 +70,7 @@ def get_top_rated(limit: int = 10) -> list[dict]:
     rows = (
         get_lazy_frame()
         .filter(pl.col("vote_count") > 1000)
-        .select(
-            [
-                "id",
-                "title",
-                "vote_average",
-                "vote_count",
-                "release_date",
-                "runtime",
-                "overview",
-                "tagline",
-                "genres",
-                "poster_path",
-                "backdrop_path",
-                "original_language",
-                "popularity",
-                "imdb_id",
-            ]
-        )
+        .select(MOVIE_COLUMNS)
         .sort("vote_average", descending=True)
         .limit(limit)
         .collect()
@@ -97,24 +83,7 @@ def search_movies(query: str, limit: int = 20) -> list[dict]:
     rows = (
         get_lazy_frame()
         .filter(pl.col("title").str.to_lowercase().str.contains(query.lower()))
-        .select(
-            [
-                "id",
-                "title",
-                "vote_average",
-                "vote_count",
-                "release_date",
-                "runtime",
-                "overview",
-                "tagline",
-                "genres",
-                "poster_path",
-                "backdrop_path",
-                "original_language",
-                "popularity",
-                "imdb_id",
-            ]
-        )
+        .select(MOVIE_COLUMNS)
         .sort("popularity", descending=True)
         .limit(limit)
         .collect()
@@ -127,24 +96,7 @@ def get_movies_by_genre(genre: str, limit: int = 20) -> list[dict]:
     rows = (
         get_lazy_frame()
         .filter(pl.col("genres").str.to_lowercase().str.contains(genre.lower()))
-        .select(
-            [
-                "id",
-                "title",
-                "vote_average",
-                "vote_count",
-                "release_date",
-                "runtime",
-                "overview",
-                "tagline",
-                "genres",
-                "poster_path",
-                "backdrop_path",
-                "original_language",
-                "popularity",
-                "imdb_id",
-            ]
-        )
+        .select(MOVIE_COLUMNS)
         .sort("popularity", descending=True)
         .limit(limit)
         .collect()

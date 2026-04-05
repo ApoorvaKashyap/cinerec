@@ -16,8 +16,15 @@ from src.constants import FRONTEND_URL
 from src.database.connection import create_db_and_tables
 from src.ml.config import EMBEDDINGS_PATH
 from src.ml.engine.search import load_embeddings
-from src.routers import dashboard, questionnaire, users, utils
-from src.routers.data import router as data_router
+from src.routers import (
+    dashboard,
+    data,
+    questionnaire,
+    ratings,
+    users,
+    utils,
+    watch_history,
+)
 
 # RQ queue — available app-wide via app.state.queue
 redis_conn = Redis()
@@ -102,4 +109,6 @@ app.include_router(users.router, prefix="/api/v1")
 app.include_router(utils.router, prefix="/utils/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(questionnaire.router, prefix="/api/v1")
-app.include_router(data_router, prefix="/data/v1")
+app.include_router(data.router, prefix="/data/v1")
+app.include_router(ratings.router, prefix="/api/v1")
+app.include_router(watch_history.router, prefix="/api/v1")

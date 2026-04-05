@@ -1,4 +1,6 @@
-from pydantic import BaseModel, EmailStr
+from enum import Enum
+
+from pydantic import BaseModel, EmailStr, Field
 
 
 class SignUpRequest(BaseModel):
@@ -57,7 +59,7 @@ class DashboardResponse(BaseModel):
 
 
 class QuestionnaireSubmitRequest(BaseModel):
-    answers: dict[int, list[str]]  # {question_id: answer_key} e.g. {1: "A,B", 2: "C"}
+    answers: dict[int, list[str]]  # {question_id: [selected_keys]} e.g. {1: ["A", "C"]}
 
 
 class QuestionnaireStatusResponse(BaseModel):
@@ -67,4 +69,44 @@ class QuestionnaireStatusResponse(BaseModel):
 
 
 class QuestionnaireAnswersResponse(BaseModel):
-    answers: dict[int, str]  # {question_id: answer_key}
+    answers: dict[int, list[str]]  # {question_id: [selected_keys]}
+
+
+class RatingSubmitRequest(BaseModel):
+    movie_id: int
+    rating_value: float = Field(..., ge=0.5, le=10.0)
+    review: str | None = None
+
+
+class RatingResponse(BaseModel):
+    id: int
+    movie_id: int
+    rating_value: float
+    genre_tag: str | None
+    review: str | None
+
+
+class WatchCompletion(Enum):
+    completed = "completed"  # watched the whole thing   → watch_high (>=80%)
+    left_midway = "left_midway"  # watched most of it        → watch_mid (40-80%)
+    just_the_beginning = "just_the_beginning"  # watched part of it → watch_low (<40%)
+
+
+# Maps self-reported completion to signal type and approximate pct
+COMPLETION_MAP: dict[WatchCompletion, tuple[str, float]] = {
+    WatchCompletion.completed: ("watch_high", 1.0),
+    WatchCompletion.left_midway: ("watch_mid", 0.6),
+    WatchCompletion.just_the_beginning: ("watch_low", 0.2),
+}
+
+
+class WatchEventRequest(BaseModel):
+    movie_id: int
+    completion: WatchCompletion
+
+
+class WatchEventResponse(BaseModel):
+    id: int
+    movie_id: int
+    watch_completion_pct: float | None
+    genre_tag: str | None

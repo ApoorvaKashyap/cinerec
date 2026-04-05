@@ -5,18 +5,52 @@ from sqlalchemy import func, select
 from src.app.deps import get_current_user
 from src.app.schemas import DashboardStats, GenreStat, MovieCard
 from src.database.connection import SessionDep
-from src.database.models import Rating, User, WatchHistory, Watchlist
+from src.database.models import (
+    QuestionnaireResponse,
+    Rating,
+    User,
+    UserMLState,
+    WatchHistory,
+    Watchlist,
+)
 from src.database.movies import get_movies_by_ids, get_top_rated
+from src.ml.config import EMBEDDINGS_PATH
+from src.ml.engine.recommend import get_recommendations
 from src.utils.time import TimeUtils
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
 @router.get("/recommendations", response_model=list[MovieCard])
-async def get_recommendations(
+def get_dashboard_recommendations(
     session: SessionDep,
     current_user: User = Depends(get_current_user),
 ) -> list[MovieCard]:
+    # Get active questionnaire response
+    active_response = session.execute(
+        select(QuestionnaireResponse).where(
+            QuestionnaireResponse.user_id == current_user.id,
+            QuestionnaireResponse.is_active == True,  # noqa: E712
+        )
+    ).scalar_one_or_none()
+
+    # Fall back to top rated if no questionnaire response
+    if active_response is None or not EMBEDDINGS_PATH.exists():
+        logger.info(
+            f"No questionnaire or embeddings for user {current_user.id} — using top rated"
+        )
+        movies = get_top_rated(limit=10)
+        return [MovieCard(**m) for m in movies]
+
+    # Get ML state for hybrid blending
+    ml_state = session.execute(
+        select(UserMLState).where(UserMLState.user_id == current_user.id)
+    ).scalar_one_or_none()
+
+    behaviour_vector = ml_state.behaviour_vector if ml_state else None
+    behaviour_confidence = ml_state.behaviour_confidence if ml_state else 0.0
+
+    # Exclude already rated and watchlisted movies
     rated_ids = (
         session.execute(
             select(Rating.movie_id).where(Rating.user_id == current_user.id)
@@ -24,40 +58,35 @@ async def get_recommendations(
         .scalars()
         .all()
     )
-    movies = get_top_rated(limit=30)
-    unseen = [m for m in movies if m["id"] not in rated_ids][:10]
-    logger.info(f"Recommendations fetched for current_user {current_user.id}")
-    return [MovieCard(**m) for m in unseen]
 
-
-@router.get("/watchlist", response_model=list[MovieCard])
-async def get_watchlist(
-    session: SessionDep,
-    current_user: User = Depends(get_current_user),
-) -> list[MovieCard]:
     watchlist_ids = (
         session.execute(
-            select(Watchlist.movie_id)
-            .where(Watchlist.user_id == current_user.id)
-            .order_by(Watchlist.added_at.desc())
-            .limit(20)
+            select(Watchlist.movie_id).where(Watchlist.user_id == current_user.id)
         )
         .scalars()
         .all()
     )
 
-    if not watchlist_ids:
-        return []
+    exclude_ids = list(set(rated_ids) | set(watchlist_ids))
 
-    movies = get_movies_by_ids(list(watchlist_ids))
+    movie_ids = get_recommendations(
+        questionnaire_vector=active_response.embedding_vector,
+        behaviour_vector=behaviour_vector,
+        behaviour_confidence=behaviour_confidence,
+        k=20,
+        exclude_movie_ids=exclude_ids,
+    )
+
+    movies = get_movies_by_ids(movie_ids)
     logger.info(
-        f"Watchlist fetched for current_user {current_user.id}: {len(movies)} movies"
+        f"ML recommendations fetched for user {current_user.id}: {len(movies)} movies "
+        f"(confidence={behaviour_confidence:.2f})"
     )
     return [MovieCard(**m) for m in movies]
 
 
-@router.get("/recently-rated", response_model=list[MovieCard])
-async def get_recently_rated(
+@router.get("/watchlist", response_model=list[MovieCard])
+def get_watchlist(
     session: SessionDep,
     current_user: User = Depends(get_current_user),
 ) -> list[MovieCard]:
@@ -76,14 +105,38 @@ async def get_recently_rated(
         return []
 
     movies = get_movies_by_ids(list(watchlist_ids))
+    logger.info(f"Watchlist fetched for user {current_user.id}: {len(movies)} movies")
+    return [MovieCard(**m) for m in movies]
+
+
+@router.get("/recently-rated", response_model=list[MovieCard])
+def get_recently_rated(
+    session: SessionDep,
+    current_user: User = Depends(get_current_user),
+) -> list[MovieCard]:
+    rated_ids = (
+        session.execute(
+            select(Rating.movie_id)
+            .where(Rating.user_id == current_user.id)
+            .order_by(Rating.rated_at.desc())
+            .limit(20)
+        )
+        .scalars()
+        .all()
+    )
+
+    if not rated_ids:
+        return []
+
+    movies = get_movies_by_ids(list(rated_ids))
     logger.info(
-        f"Recently rated fetched for current_user {current_user.id}: {len(movies)} movies"
+        f"Recently rated fetched for user {current_user.id}: {len(movies)} movies"
     )
     return [MovieCard(**m) for m in movies]
 
 
 @router.get("/stats", response_model=DashboardStats)
-async def get_stats(
+def get_stats(
     session: SessionDep,
     current_user: User = Depends(get_current_user),
 ) -> DashboardStats:
@@ -120,7 +173,7 @@ async def get_stats(
     ]
     favourite_genre = genre_breakdown[0].genre if genre_breakdown else None
 
-    logger.info(f"Stats fetched for current_user {current_user.id}")
+    logger.info(f"Stats fetched for user {current_user.id}")
 
     return DashboardStats(
         movies_watched_this_month=movies_this_month,
