@@ -80,6 +80,20 @@ async def get_genres() -> list[str]:
         ) from e
 
 
+@router.get("/popular")
+async def get_popular() -> list[MovieCard]:
+    global _lf
+    try:
+        results = _lf.sort("popularity", descending=True).limit(10).collect()
+        return [MovieCard(**format_movie(row)) for row in results.to_dicts()]
+    except Exception as e:
+        logger.error(f"Error getting popular movies: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An internal error occurred while fetching popular movies.",
+        ) from e
+
+
 @router.get("/{movie_id}")
 async def get_movie(movie_id: int) -> MovieCard:
     global _lf
