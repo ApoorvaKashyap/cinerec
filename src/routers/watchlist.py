@@ -119,3 +119,21 @@ def remove_from_watchlist(
     session.delete(entry)
     session.commit()
     logger.info(f"Watchlist remove — user={current_user.id}, movie={movie_id}")
+
+
+@router.get("/check/{movie_id}")
+def check_watchlist(
+    movie_id: int,
+    session: SessionDep,
+    current_user: User = Depends(get_current_user),  # noqa: B008
+) -> dict:
+    added: bool = bool(
+        session.execute(
+            select(Watchlist).where(
+                Watchlist.user_id == current_user.id,
+                Watchlist.movie_id == movie_id,
+            )
+        ).scalar_one_or_none()
+        is not None
+    )
+    return {"added": added}
