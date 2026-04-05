@@ -150,6 +150,7 @@ dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "loguru" },
     { name = "polars" },
+    { name = "polars-fuzzy-match" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pwdlib", extra = ["argon2"] },
     { name = "pyarrow" },
@@ -175,6 +176,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.128.0" },
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "polars", specifier = ">=1.39.0" },
+    { name = "polars-fuzzy-match", specifier = ">=0.1.5" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.2" },
     { name = "pwdlib", extras = ["argon2"], specifier = ">=0.3.0" },
     { name = "pyarrow", specifier = ">=23.0.1" },
@@ -971,6 +973,22 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/93/ab/f19e592fce9e000da49c96bf35e77cef67f9cb4b040bfa538a2764c0263e/polars-1.39.3.tar.gz", hash = "sha256:2e016c7f3e8d14fa777ef86fe0477cec6c67023a20ba4c94d6e8431eefe4a63c", size = 728987, upload-time = "2026-03-20T11:16:24.836Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b4/db/08f4ca10c5018813e7e0b59e4472302328b3d2ab1512f5a2157a814540e0/polars-1.39.3-py3-none-any.whl", hash = "sha256:c2b955ccc0a08a2bc9259785decf3d5c007b489b523bf2390cf21cec2bb82a56", size = 823985, upload-time = "2026-03-20T11:14:23.619Z" },
+]
+
+[[package]]
+name = "polars-fuzzy-match"
+version = "0.1.5"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ea/29/d1526913208ba7d6ed295271ac4a226ab72770ba4ad96a066949eb24510a/polars_fuzzy_match-0.1.5.tar.gz", hash = "sha256:0826613117e424a44eff7ce74b02655b570704fbbe4cb796fe93b9f45353a89d", size = 18735, upload-time = "2024-08-15T21:46:52.717Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/49/77/4b63bd50bf2a15123d2cf2524be6d88ff3686456d207d540b6f264b8598d/polars_fuzzy_match-0.1.5-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:35666f26403341149da8f8804cd0af8cbb7202ec809c2af49fa09d922eba7281", size = 3154032, upload-time = "2024-08-15T21:46:37.785Z" },
+    { url = "https://files.pythonhosted.org/packages/17/37/18de858e81a34df13395dd038f2b03f48804966022689124fcaeafb6b8d3/polars_fuzzy_match-0.1.5-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:b0052f3c10137b8610fec52edeca2edd4aa76654150cab589f31aec6ca6d3b22", size = 2932927, upload-time = "2024-08-15T21:46:39.894Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/9a/9fa1847fbe0ebddccb20e4758ec21a68cd6b98686f0969dfdb493345509f/polars_fuzzy_match-0.1.5-cp38-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:d7abc7774d5baa67d9bf829063a09d26f0c45bd2e859def7d9035e2ab67aca8d", size = 3385901, upload-time = "2024-08-15T21:46:41.415Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/fe/c31cde16311072d7a23bc0751416fb56865f5885f9ae9780656fb8b09bd8/polars_fuzzy_match-0.1.5-cp38-abi3-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:5f07cc4b62c4030861209f759336426e36a5ffc19df3e98ca9aa10ceeac55393", size = 3453344, upload-time = "2024-08-15T21:46:43.182Z" },
+    { url = "https://files.pythonhosted.org/packages/68/ca/8e741ccbbbc4644db5304bd59f1d6718ace3b208d0edd5c19b6a2c601ff4/polars_fuzzy_match-0.1.5-cp38-abi3-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:8f3d4b79885e09f62e0260a04fc87addf957cb4ec6a8b31c5fc48b20887dc5a5", size = 3704157, upload-time = "2024-08-15T21:46:45.31Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/43/816669882f93959cad67bf855bdde993935b68fbfe8d2c2790f3569b596b/polars_fuzzy_match-0.1.5-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:586f58cef000a53e1e74d8483156c145496aab67605f68f9f44a3f9b5a68413c", size = 3505112, upload-time = "2024-08-15T21:46:47.19Z" },
+    { url = "https://files.pythonhosted.org/packages/66/48/2a602b4be4eb860fd275ec918af26cb08fdfdb145a15cba32bef8d45764b/polars_fuzzy_match-0.1.5-cp38-abi3-win32.whl", hash = "sha256:a824a07d13458508b39388ae4f69377f6d2113f4ecf0062bf799d07ca242d66b", size = 2427245, upload-time = "2024-08-15T21:46:49.21Z" },
+    { url = "https://files.pythonhosted.org/packages/83/89/62716219ff87b6e9431b4d85479a9190b82db27e9f284ca304e1016a0d1f/polars_fuzzy_match-0.1.5-cp38-abi3-win_amd64.whl", hash = "sha256:66aba4f763ee1ce2fefe42d995b6dad9b77de1e7407319edcb3a787fdc32e0f1", size = 2765510, upload-time = "2024-08-15T21:46:51.1Z" },
 ]
 
 [[package]]

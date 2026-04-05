@@ -90,7 +90,7 @@ def delete_rating(
     request: Request,
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa : B008
-) -> dict[str, str]:
+) -> None:
     rating = session.execute(
         select(Rating).where(
             Rating.user_id == current_user.id,
@@ -107,10 +107,6 @@ def delete_rating(
     session.delete(rating)
     session.commit()
     logger.info(f"Rating deleted — user={current_user.id}, movie={movie_id}")
-    return {
-        "status": "success",
-        "message": "Rating deleted successfully",
-    }
 
 
 @router.get("/", response_model=list[RatingResponse])

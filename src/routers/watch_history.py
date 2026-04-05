@@ -10,7 +10,7 @@ from src.database.models import User, WatchHistory
 from src.database.movies import get_lazy_frame
 from src.ml.tasks.worker import update_user_confidence
 
-router = APIRouter(prefix="history", tags=["watch-history"])
+router = APIRouter(prefix="/history", tags=["watch-history"])
 
 
 @router.post(

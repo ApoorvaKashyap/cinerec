@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import polars as pl
 
-from src.constants import TMDB_IMAGE_BASE
+from src.constants import PARQUET_NAME, PARQUET_PATH, TMDB_IMAGE_BASE
 from src.ml.config import MOVIES_FILTERED_PATH
 
 
@@ -9,6 +11,15 @@ def get_lazy_frame() -> pl.LazyFrame:
         raise FileNotFoundError(
             f"Filtered movies Parquet not found at {MOVIES_FILTERED_PATH}. "
             "Run the pipeline first via POST /data/v1/pipeline/rebuild."
+        )
+    return pl.scan_parquet(MOVIES_FILTERED_PATH)
+
+
+def get_raw_lf() -> pl.LazyFrame:
+    if not Path(f"{PARQUET_PATH}/{PARQUET_NAME}.parquet").exists():
+        raise FileNotFoundError(
+            f"Filtered movies Parquet not found at {PARQUET_PATH}/{PARQUET_NAME}.parquet. "
+            "Run the ingestion pipeline first via POST /data/v1/ingestion."
         )
     return pl.scan_parquet(MOVIES_FILTERED_PATH)
 
