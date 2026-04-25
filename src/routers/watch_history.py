@@ -36,7 +36,7 @@ def record_watch_event(
         )
 
     genres_str = movie_row["genres"][0]
-    genres_tag = genres_str.split(",").strip() if genres_str else None
+    genres_tag = genres_str.split(",") if genres_str else None
 
     signal_type, completion_pct = COMPLETION_MAP[body.completion]
 

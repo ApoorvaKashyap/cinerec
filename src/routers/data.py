@@ -23,7 +23,8 @@ async def create_upload_file(
     file: UploadFile,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict[str, str]:
-    if await convert_to_parquet(file):
+    exit_code = await convert_to_parquet(file)
+    if exit_code == 0:
         logger.warning(
             f"Failed to convert file {file.filename} to parquet by {user.id}"
         )

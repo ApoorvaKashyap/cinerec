@@ -1,5 +1,6 @@
 import os
 
+import dateutil.parser
 import polars as pl
 from fastapi import UploadFile
 from loguru import logger
@@ -12,11 +13,29 @@ async def convert_to_parquet(
     output_path: str = str(TMDB_PARQUET.absolute()),
 ) -> int:
     try:
-        os.makedirs(output_path, exist_ok=True)
-        df = pl.scan_csv(file.file)
-        df.sink_parquet(os.path.join(output_path))
+        await file.seek(0)
+        parent_dir = os.path.dirname(output_path)
+        if parent_dir:
+            os.makedirs(parent_dir, exist_ok=True)
+        df = (
+            pl.scan_csv(file.file)
+            .filter(pl.col("overview").is_not_null() & (pl.col("overview") != ""))
+            .filter(
+                pl.col("release_date").str.to_date("%Y-%m-%d", strict=False)
+                >= dateutil.parser.parse(
+                    "1900-01-01"
+                ).date()  # Changed to >= (likely what you want)
+            )
+            .sort(pl.col("popularity"), descending=True)
+        )
+        if os.path.exists(output_path):
+            if os.path.isdir(output_path):
+                os.rmdir(output_path)  # Remove the accidental directory from before
+            else:
+                os.remove(output_path)
+        df.sink_parquet(os.path.join(output_path), engine="streaming")
         logger.info(f"Converted {TMDB_PARQUET} to parquet")
-        return 0
+        return 1
     except Exception as e:
         logger.error(f"Failed to convert {TMDB_PARQUET}: {e}")
-        return 1
+        return 0

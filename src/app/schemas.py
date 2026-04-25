@@ -110,7 +110,7 @@ class WatchEventResponse(BaseModel):
     movie_id: int
     watch_completion_pct: float | None
     genre_tag: str | None
-    answers: dict[int, str]  # {question_id: answer_key}
+    # answers: dict[int, str]  # {question_id: answer_key}
 
 
 class UserProfile(BaseModel):
@@ -140,3 +140,11 @@ class ChangePasswordRequest(BaseModel):
 
 class DeleteAccountRequest(BaseModel):
     password: str  # require password confirmation
+
+
+class SearchInfo(BaseModel):
+    movie_id: int
+    movie_title: str | None
+    genre_tag: list[str] | None
+    poster_url: str | None
+    date: str | None

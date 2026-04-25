@@ -3,12 +3,53 @@ from fastapi import APIRouter, HTTPException, Query, status
 from loguru import logger
 from polars_fuzzy_match import fuzzy_match_score
 
-from src.app.schemas import MovieCard
-from src.database.movies import format_movie, get_raw_lf
+from src.app.schemas import MovieCard, SearchInfo
+from src.constants import TMDB_IMAGE_BASE
+from src.database.movies import format_movie, get_all_genres, get_raw_lf
 
 router = APIRouter(prefix="/movies", tags=["movies"])
 
 _lf = get_raw_lf()
+_genres = [g.title() for g in get_all_genres()]
+
+
+@router.get("/search_data")
+def prep_search_data() -> list[SearchInfo]:
+    try:
+        results: list[SearchInfo] = []
+        res = (
+            _lf.select(
+                [
+                    "id",
+                    "title",
+                    "genres",
+                    "poster_path",
+                    "release_date",
+                    "vote_average",
+                    "popularity",
+                ]
+            )
+            .filter(pl.col("vote_average") >= 3.0)
+            .limit(100000)
+            .select(["id", "title", "genres", "poster_path", "release_date"])
+            .collect(engine="streaming")
+        )
+        for m in res.iter_rows(named=True):
+            results.append(
+                SearchInfo(
+                    movie_id=m["id"],
+                    movie_title=m["title"],
+                    genre_tag=[g.strip() for g in m["genres"].split(",")],
+                    poster_url=f"{TMDB_IMAGE_BASE}/{m['poster_path']}",
+                    date=m["release_date"],
+                )
+            )
+        return results
+    except Exception as e:
+        logger.error(f"Error in prep_search_data: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
+        ) from e
 
 
 @router.get("/search")
@@ -42,7 +83,7 @@ async def get_genre_top(genre: str) -> list[MovieCard]:
         results = (
             _lf.with_columns(pl.col("genres").str.split(",").alias("genres_list"))
             .explode("genres_list")
-            .filter(pl.col("genres_list").str.contains(genre))
+            .filter(pl.col("genres_list").str.contains(genre), ~pl.col("adult"))
             .sort("popularity", descending=True)
             .limit(10)
             .collect()
@@ -57,22 +98,9 @@ async def get_genre_top(genre: str) -> list[MovieCard]:
 
 @router.get("/genres")
 async def get_genres() -> list[str]:
-    global _lf
+    global _lf, _genres
     try:
-        results = (
-            _lf.select(
-                pl.col("genres")
-                .str.split(",")
-                .explode()
-                .str.strip_chars()
-                .drop_nulls()
-                .alias("genre")
-            )
-            .unique()
-            .sort("genre")
-            .collect()
-        )
-        return results["genre"].to_list()
+        return _genres
     except Exception as e:
         logger.error(f"Error getting genres: {e}")
         raise HTTPException(
@@ -84,13 +112,61 @@ async def get_genres() -> list[str]:
 async def get_popular() -> list[MovieCard]:
     global _lf
     try:
-        results = _lf.sort("popularity", descending=True).limit(10).collect()
+        results = (
+            _lf.filter(~pl.col("adult"))
+            .sort("popularity", descending=True)
+            .limit(10)
+            .collect()
+        )
         return [MovieCard(**format_movie(row)) for row in results.to_dicts()]
     except Exception as e:
         logger.error(f"Error getting popular movies: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An internal error occurred while fetching popular movies.",
+        ) from e
+
+
+@router.get("/")
+def fetch_all() -> dict[str, list[MovieCard]]:
+    global _lf
+    try:
+        base = (
+            _lf.with_columns(pl.col("genres").str.split(",").alias("genres_list"))
+            .explode("genres_list")
+            .with_columns(pl.col("genres_list").str.strip_chars().alias("genre"))
+            .filter(~pl.col("adult"))
+        )
+        ranked = (
+            base.sort(["genre", "popularity"], descending=[False, True])
+            .with_columns(
+                pl.col("popularity")
+                .rank(method="dense", descending=True)
+                .over("genre")
+                .alias("rank")
+            )
+            .filter(pl.col("rank") <= 20)
+            .drop("rank")
+            .collect()
+        )
+
+        result: dict[str, list[MovieCard]] = {}
+
+        for (genre,), group in ranked.partition_by("genre", as_dict=True).items():
+            if genre == "":
+                genre = "Uncategorized"
+            result[genre] = [MovieCard(**format_movie(row)) for row in group.to_dicts()]
+            logger.info(f"Found {len(group)} movies for genre: {genre}")
+
+        result = dict(
+            sorted(result.items(), key=lambda x: (x[0] == "Uncategorized", x[0]))
+        )
+        return result
+
+    except Exception as e:
+        logger.error(f"Error getting genre top: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
         ) from e
 
 
