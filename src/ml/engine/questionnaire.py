@@ -1,3 +1,10 @@
+"""Questionnaire processing and preference embedding.
+
+This module handles the submission of user questionnaires, constructs
+a textual representation of their preferences, and generates embedding
+vectors. It also manages state updates for questionnaire retakes.
+"""
+
 import json
 
 from sqlalchemy.orm import Session
@@ -14,6 +21,11 @@ from src.ml.engine.search import get_model
 
 
 def _load_question_map() -> dict[int, dict[str, str]]:
+    """Loads the questionnaire JSON mapping.
+
+    Returns:
+        dict[int, dict[str, str]]: A mapping of question IDs to answer options.
+    """
     with open(QUESTIONNAIRE_PATH) as f:
         raw = json.load(f)
     # JSON keys are strings — convert question IDs to int
@@ -24,6 +36,15 @@ def _build_preference_text(
     answers: dict[int, list[str]],
     question_map: dict[int, dict[str, str]],
 ) -> str:
+    """Constructs a descriptive text string based on user answers.
+
+    Args:
+        answers: A dictionary mapping question IDs to selected option keys.
+        question_map: The loaded questionnaire mapping.
+
+    Returns:
+        str: A concatenated string describing the user's preferences.
+    """
     phrases: list[str] = []
     for question_id in sorted(answers.keys()):
         keys = answers[question_id]
@@ -41,7 +62,14 @@ def _build_preference_text(
 
 
 def embed_preference_text(preference_text: str) -> list[float]:
-    """Embed a preference text string using the cached sentence-transformer model."""
+    """Embeds a preference text string using the cached model.
+
+    Args:
+        preference_text: The constructed preference string.
+
+    Returns:
+        list[float]: The 384-dimensional embedding vector.
+    """
     model = get_model()
     vector = model.encode(preference_text, show_progress_bar=False)
     return vector.tolist()
@@ -52,22 +80,19 @@ def submit_questionnaire(
     user_id: int,
     answers: dict[int, list[str]],
 ) -> QuestionnaireResponse:
-    """
-    Process a questionnaire submission — handles both first-time submissions
-    and retakes.
+    """Processes a questionnaire submission.
 
-    On retake:
-        - Marks previous response inactive
-        - Applies 25% confidence penalty to UserMLState
-        - Logs event to QuestionnaireRetake
+    Handles both first-time submissions and retakes. On retake, marks the
+    previous response inactive, applies a confidence penalty to the user's
+    ML state, and logs the retake event.
 
     Args:
-        session:  SQLAlchemy session
-        user_id:  ID of the submitting user
-        answers:  dict mapping question_id (1-10) to list of selected option keys
+        session: The SQLAlchemy database session.
+        user_id: The ID of the submitting user.
+        answers: A dict mapping question_id to a list of selected keys.
 
     Returns:
-        The newly created QuestionnaireResponse
+        QuestionnaireResponse: The newly created response record.
     """
     question_map = _load_question_map()
     preference_text = _build_preference_text(answers, question_map)

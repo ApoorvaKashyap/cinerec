@@ -1,3 +1,10 @@
+"""Data ingestion and background task router.
+
+This module exposes administrative endpoints for triggering data
+ingestion, initiating ML pipeline rebuilds, and running offline
+evaluations with real-time SSE progress streaming.
+"""
+
 import asyncio
 import json
 from collections.abc import AsyncGenerator
@@ -23,6 +30,15 @@ async def create_upload_file(
     file: UploadFile,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict[str, str]:
+    """Accepts a raw TMDB CSV and converts it to Parquet via background ingest.
+
+    Args:
+        file: The uploaded CSV file.
+        user: The authenticated admin user.
+
+    Returns:
+        dict[str, str]: Status indicating success or error.
+    """
     exit_code = await convert_to_parquet(file)
     if exit_code == 0:
         logger.warning(
@@ -38,9 +54,16 @@ async def trigger_pipeline_rebuild(
     request: Request,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict[str, str]:
-    """
-    Enqueue a full ML pipeline rebuild via RQ.
+    """Enqueues a full ML pipeline rebuild via RQ.
+
     Returns immediately while the rebuild runs in the background.
+
+    Args:
+        request: The FastAPI request object.
+        user: The authenticated admin user.
+
+    Returns:
+        dict[str, str]: Status and the assigned job ID.
     """
     queue = request.app.state.queue
     job = queue.enqueue(run_pipeline_rebuild)
@@ -57,10 +80,18 @@ async def trigger_evaluation(
     movielens_dir: str,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict[str, str]:
-    """
-    Split evaluation into batches, enqueue one RQ job per batch,
-    then enqueue an aggregator job that depends on all batches.
-    Returns the aggregator job_id to use with the SSE stream endpoint.
+    """Initiates the offline evaluation pipeline across multiple batches.
+
+    Splits the users into batches and enqueues one RQ job per batch,
+    followed by an aggregator job. Returns the aggregator job ID.
+
+    Args:
+        request: The FastAPI request object.
+        movielens_dir: The directory containing the MovieLens dataset.
+        user: The authenticated admin user.
+
+    Returns:
+        dict[str, str]: Status, aggregator job ID, and total batch count.
     """
     from src.ml.evaluation.metrics import load_indexes, sample_users
     from src.ml.evaluation.movielens import load_movielens
@@ -152,9 +183,18 @@ async def stream_evaluation(
     request: Request,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> StreamingResponse:
-    """
-    SSE endpoint — poll RQ job status every 2 seconds and stream
-    progress events to the client. Sends final metrics on completion.
+    """Streams evaluation progress to the client via SSE.
+
+    Polls the RQ job status and sends updates. Sends the final metrics
+    upon completion.
+
+    Args:
+        job_id: The ID of the evaluation aggregator job.
+        request: The FastAPI request object.
+        user: The authenticated admin user.
+
+    Returns:
+        StreamingResponse: An asynchronous event stream of status updates.
     """
     logger.info(f"Evaluation stream requested by {user.id}")
     return StreamingResponse(

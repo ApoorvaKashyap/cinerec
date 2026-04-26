@@ -1,3 +1,9 @@
+"""Main entry point for the CineRec FastAPI application.
+
+This module configures the FastAPI app, sets up middleware, lifespan events,
+routes, and custom exception handlers.
+"""
+
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -39,6 +45,18 @@ task_queue = Queue(connection=redis_conn)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
+    """Lifespan event handler for the FastAPI application.
+
+    This handles startup and shutdown events, such as setting up logging,
+    creating database tables, loading machine learning embeddings, and
+    attaching the background task queue to the app state.
+
+    Args:
+        app: The FastAPI application instance.
+
+    Yields:
+        None
+    """
     LOG_DIR = Path(".logs")
     LOG_DIR.mkdir(exist_ok=True)
     logger.add(
@@ -79,6 +97,13 @@ FAVICON_PATH = "static/images/favicon.ico"
 
 @app.get("/docs", include_in_schema=False)
 def overridden_swagger() -> HTMLResponse:
+    """Provides a custom Swagger UI interface.
+
+    Overrides the default Swagger UI to include a custom title and favicon.
+
+    Returns:
+        HTMLResponse: The customized Swagger UI page.
+    """
     return get_swagger_ui_html(
         openapi_url="/openapi.json",
         title="CineRec - Swagger UI",
@@ -88,6 +113,13 @@ def overridden_swagger() -> HTMLResponse:
 
 @app.get("/redoc", include_in_schema=False)
 def overridden_redoc() -> HTMLResponse:
+    """Provides a custom ReDoc interface.
+
+    Overrides the default ReDoc UI to include a custom title and favicon.
+
+    Returns:
+        HTMLResponse: The customized ReDoc page.
+    """
     return get_redoc_html(
         openapi_url="/openapi.json",
         title="CineRec - ReDoc",
@@ -97,16 +129,31 @@ def overridden_redoc() -> HTMLResponse:
 
 @app.get("/")
 async def get_home() -> dict:
+    """Handles requests to the root endpoint.
+
+    Returns:
+        dict: A welcome message.
+    """
     return {"message": "Welcome to the FastAPI application!"}
 
 
 @app.get("/health")
 async def health_check() -> dict:
+    """Checks the health status of the API.
+
+    Returns:
+        dict: A dictionary containing the health status.
+    """
     return {"status": "healthy"}
 
 
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon() -> FileResponse:
+    """Serves the application's favicon.
+
+    Returns:
+        FileResponse: The favicon image file.
+    """
     return FileResponse(FAVICON_PATH)
 
 
@@ -121,6 +168,18 @@ app.add_middleware(
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Handles uncaught exceptions globally across the application.
+
+    Catches any unhandled exceptions, returns a 500 Internal Server Error,
+    and includes appropriate CORS headers.
+
+    Args:
+        request: The incoming FastAPI request.
+        exc: The caught exception.
+
+    Returns:
+        JSONResponse: A structured error response.
+    """
     return JSONResponse(
         status_code=500,
         content={"detail": str(exc)},

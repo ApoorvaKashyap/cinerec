@@ -1,3 +1,9 @@
+"""Movie data access functions.
+
+This module provides utility functions for reading and querying the
+filtered movies Parquet dataset using Polars.
+"""
+
 from pathlib import Path
 
 import polars as pl
@@ -7,6 +13,14 @@ from src.ml.config import MOVIES_FILTERED_PATH
 
 
 def get_lazy_frame() -> pl.LazyFrame:
+    """Gets a Polars LazyFrame of the filtered movies dataset.
+
+    Returns:
+        pl.LazyFrame: A lazy frame of the filtered movies Parquet file.
+
+    Raises:
+        FileNotFoundError: If the filtered Parquet file does not exist.
+    """
     if not MOVIES_FILTERED_PATH.exists():
         raise FileNotFoundError(
             f"Filtered movies Parquet not found at {MOVIES_FILTERED_PATH}. "
@@ -16,6 +30,14 @@ def get_lazy_frame() -> pl.LazyFrame:
 
 
 def get_raw_lf() -> pl.LazyFrame:
+    """Gets a Polars LazyFrame of the raw TMDB movies dataset.
+
+    Returns:
+        pl.LazyFrame: A lazy frame of the raw TMDB Parquet file.
+
+    Raises:
+        FileNotFoundError: If the raw Parquet file does not exist.
+    """
     if not Path(f"{TMDB_PARQUET}").exists():
         raise FileNotFoundError(
             f"Filtered movies Parquet not found at {TMDB_PARQUET}. "
@@ -25,6 +47,14 @@ def get_raw_lf() -> pl.LazyFrame:
 
 
 def format_movie(row: dict) -> dict:
+    """Formats a raw dictionary row into a standardized movie object.
+
+    Args:
+        row: A dictionary representing a single movie row.
+
+    Returns:
+        dict: The formatted movie dictionary with full image URLs.
+    """
     poster = row.get("poster_path")
     backdrop = row.get("backdrop_path")
     return {
@@ -64,6 +94,14 @@ MOVIE_COLUMNS = [
 
 
 def get_movies_by_ids(movie_ids: list[int]) -> list[dict]:
+    """Retrieves movies by a list of their IDs, maintaining the input order.
+
+    Args:
+        movie_ids: A list of movie IDs to fetch.
+
+    Returns:
+        list[dict]: A list of formatted movie dictionaries.
+    """
     rows = (
         get_lazy_frame()
         .filter(pl.col("id").is_in(movie_ids))
@@ -78,6 +116,14 @@ def get_movies_by_ids(movie_ids: list[int]) -> list[dict]:
 
 
 def get_top_rated(limit: int = 10) -> list[dict]:
+    """Retrieves the highest-rated movies with a minimum vote count.
+
+    Args:
+        limit: The maximum number of movies to return. Defaults to 10.
+
+    Returns:
+        list[dict]: A list of top-rated formatted movie dictionaries.
+    """
     rows = (
         get_lazy_frame()
         .filter(pl.col("vote_count") > 1000)
@@ -91,6 +137,15 @@ def get_top_rated(limit: int = 10) -> list[dict]:
 
 
 def search_movies(query: str, limit: int = 20) -> list[dict]:
+    """Searches for movies by title.
+
+    Args:
+        query: The search string to match against movie titles.
+        limit: The maximum number of movies to return. Defaults to 20.
+
+    Returns:
+        list[dict]: A list of matching formatted movie dictionaries.
+    """
     rows = (
         get_lazy_frame()
         .filter(pl.col("title").str.to_lowercase().str.contains(query.lower()))
@@ -104,6 +159,15 @@ def search_movies(query: str, limit: int = 20) -> list[dict]:
 
 
 def get_movies_by_genre(genre: str, limit: int = 20) -> list[dict]:
+    """Retrieves popular movies filtered by genre.
+
+    Args:
+        genre: The genre name to filter by.
+        limit: The maximum number of movies to return. Defaults to 20.
+
+    Returns:
+        list[dict]: A list of matching formatted movie dictionaries.
+    """
     rows = (
         get_lazy_frame()
         .filter(pl.col("genres").str.to_lowercase().str.contains(genre.lower()))
@@ -117,6 +181,11 @@ def get_movies_by_genre(genre: str, limit: int = 20) -> list[dict]:
 
 
 def get_all_genres() -> list[str]:
+    """Retrieves a unique, sorted list of all movie genres available.
+
+    Returns:
+        list[str]: A list of unique genre strings.
+    """
     if not TMDB_PARQUET.exists():
         return []
 

@@ -1,3 +1,10 @@
+"""User dashboard API router.
+
+This module provides endpoints for user-specific recommendations,
+recent watchlist items, recently rated movies, and aggregate dashboard
+statistics like total watch time and favourite genres.
+"""
+
 from fastapi import APIRouter, Depends
 from loguru import logger
 from sqlalchemy import func, select
@@ -21,11 +28,19 @@ from src.utils.time import TimeUtils
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
-@router.get("/recommendations", response_model=list[MovieCard])
 def get_dashboard_recommendations(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[MovieCard]:
+    """Generates personalized movie recommendations for the user's dashboard.
+
+    Args:
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        list[MovieCard]: A list of up to 20 recommended movies.
+    """
     # Get active questionnaire response
     active_response = session.execute(
         select(QuestionnaireResponse).where(
@@ -86,11 +101,19 @@ def get_dashboard_recommendations(
     return [MovieCard(**m) for m in movies]
 
 
-@router.get("/watchlist", response_model=list[MovieCard])
 def get_watchlist(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[MovieCard]:
+    """Retrieves the user's most recently added watchlist items.
+
+    Args:
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        list[MovieCard]: Up to 20 recent watchlist movies.
+    """
     watchlist_ids = (
         session.execute(
             select(Watchlist.movie_id)
@@ -110,11 +133,19 @@ def get_watchlist(
     return [MovieCard(**m) for m in movies]
 
 
-@router.get("/recently-rated", response_model=list[MovieCard])
 def get_recently_rated(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[MovieCard]:
+    """Retrieves the user's most recently rated movies.
+
+    Args:
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        list[MovieCard]: Up to 20 recently rated movies.
+    """
     rated_ids = (
         session.execute(
             select(Rating.movie_id)
@@ -136,11 +167,20 @@ def get_recently_rated(
     return [MovieCard(**m) for m in movies]
 
 
-@router.get("/stats", response_model=DashboardStats)
 def get_stats(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> DashboardStats:
+    """Calculates aggregate viewing statistics for the dashboard.
+
+    Args:
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        DashboardStats: Statistics including movies watched this month,
+                        total watch time, average rating, and genre breakdown.
+    """
     now = TimeUtils.get_current_time()
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 

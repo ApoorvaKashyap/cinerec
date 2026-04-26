@@ -1,3 +1,10 @@
+"""Dual-band ranking logic for recommendations.
+
+This module applies a weighted scoring formula to search results,
+using different weights for popular movies versus 'hidden gems' to
+balance similarity, quality, and popularity.
+"""
+
 import polars as pl
 
 from src.ml.config import (
@@ -8,8 +15,7 @@ from src.ml.config import (
 
 
 def rank(search_results: pl.DataFrame) -> pl.DataFrame:
-    """
-    Apply dual-band ranking formula to cosine search results.
+    """Applies the dual-band ranking formula to cosine search results.
 
     Standard band (vote_count >= POPULAR_THRESHOLD):
         final_score = 0.65*similarity + 0.15*norm_bayesian_score
@@ -21,12 +27,11 @@ def rank(search_results: pl.DataFrame) -> pl.DataFrame:
                     + 0.05*norm_vote_count
 
     Args:
-        search_results: DataFrame from cosine_search(), must contain
-                        [similarity, norm_bayesian_score, norm_vote_count,
-                         norm_popularity, norm_recency, vote_count]
+        search_results: DataFrame from cosine_search(), containing similarity
+                        and normalized signals.
 
     Returns:
-        DataFrame with final_score column added, sorted descending.
+        pl.DataFrame: DataFrame with `final_score` column added, sorted descending.
     """
     sw = STANDARD_WEIGHTS
     hw = HIDDEN_GEM_WEIGHTS

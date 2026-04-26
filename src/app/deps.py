@@ -1,3 +1,10 @@
+"""Dependencies for the FastAPI application.
+
+This module provides FastAPI dependency functions for authentication
+and authorization, such as retrieving the current user from a token
+and enforcing admin role requirements.
+"""
+
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
@@ -15,6 +22,24 @@ def get_current_user(
     session: SessionDep,
     header_token: str | None = Depends(oauth2_scheme),  # noqa: B008
 ) -> User:
+    """Retrieves the current authenticated user.
+
+    This dependency extracts the JWT access token from either the Authorization
+    header (Bearer token) or the "access_token" cookie. It then decodes the
+    token, validates it, and fetches the corresponding active user from the
+    database.
+
+    Args:
+        request: The current FastAPI request object.
+        session: The database session dependency.
+        header_token: The token extracted from the Authorization header by OAuth2PasswordBearer.
+
+    Returns:
+        User: The authenticated and active user object.
+
+    Raises:
+        HTTPException: If the token is missing, expired, invalid, or if the user is not found or deactivated.
+    """
     token = header_token or request.cookies.get("access_token")
 
     if not token:
@@ -58,6 +83,20 @@ def get_current_user(
 
 
 def require_admin(user: User = Depends(get_current_user)) -> User:  # noqa: B008
+    """Ensures the current user has administrative privileges.
+
+    This dependency builds upon `get_current_user` and further validates
+    that the authenticated user's role is set to "admin".
+
+    Args:
+        user: The currently authenticated user, resolved via `get_current_user`.
+
+    Returns:
+        User: The authenticated user object if they have admin privileges.
+
+    Raises:
+        HTTPException: If the user is not an admin (403).
+    """
     if user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

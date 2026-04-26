@@ -1,3 +1,10 @@
+"""Generates and stores sentence embeddings for movies.
+
+This module uses a pre-trained SentenceTransformer model to encode
+movie profile texts into high-dimensional vectors, saving them to a
+Parquet file along with normalized metadata for fast retrieval.
+"""
+
 import shutil
 
 import polars as pl
@@ -13,17 +20,15 @@ from src.ml.config import (
 
 
 def generate_embeddings() -> None:
-    """
-    Encode each movie's profile_text using the sentence-transformer model
-    and write movie_embeddings.parquet atomically.
+    """Encodes movie profile texts using a sentence-transformer model.
 
-    If an existing embeddings file is present it is backed up before the
-    build starts. On failure the backup is restored and the exception is
-    re-raised so the pipeline orchestrator can handle it.
+    Writes the resulting embeddings and metadata to a Parquet file atomically.
+    If an existing embeddings file is present, it is backed up before the
+    build starts. On failure, the backup is restored and the exception is
+    re-raised.
 
-    Output schema:
-        movie_id, embedding_vector, norm_bayesian_score, norm_vote_count,
-        norm_popularity, norm_recency, vote_count, genres
+    Output schema includes: movie_id, embedding_vector, norm_bayesian_score,
+    norm_vote_count, norm_popularity, norm_recency, vote_count, genres.
     """
 
     tmp_path = EMBEDDINGS_PATH.with_suffix(".tmp.parquet")

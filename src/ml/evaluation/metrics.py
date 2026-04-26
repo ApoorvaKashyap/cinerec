@@ -1,3 +1,9 @@
+"""Evaluation metrics and computation logic.
+
+This module provides functions to calculate hit rates, NDCG, diversity,
+and coverage for a batch of users, and to aggregate partial results.
+"""
+
 import math
 import random
 
@@ -16,6 +22,15 @@ def _average_liked_embeddings(
     liked_movie_ids: list[int],
     embeddings_index: dict[int, list[float]],
 ) -> list[float] | None:
+    """Averages the embedding vectors for a list of liked movies.
+
+    Args:
+        liked_movie_ids: A list of movie IDs the user has liked.
+        embeddings_index: A dictionary mapping movie IDs to their embedding vectors.
+
+    Returns:
+        list[float] | None: The averaged embedding vector, or None if no vectors are found.
+    """
     vectors = [
         embeddings_index[mid] for mid in liked_movie_ids if mid in embeddings_index
     ]
@@ -26,7 +41,15 @@ def _average_liked_embeddings(
 
 
 def _ndcg(hit: bool, rank: int) -> float:
-    """NDCG for a single relevant item at a given rank (1-indexed)."""
+    """Calculates NDCG for a single relevant item at a given rank.
+
+    Args:
+        hit: Whether the recommended item is a hit.
+        rank: The rank of the item (1-indexed).
+
+    Returns:
+        float: The NDCG score.
+    """
     if not hit:
         return 0.0
     return 1.0 / math.log2(rank + 1)
@@ -35,7 +58,15 @@ def _ndcg(hit: bool, rank: int) -> float:
 def build_user_ratings_map(
     ratings: pl.DataFrame, user_ids: list[int]
 ) -> dict[int, pl.DataFrame]:
-    """Pre-group ratings by user ID for O(1) lookup during evaluation."""
+    """Pre-groups ratings by user ID for O(1) lookup during evaluation.
+
+    Args:
+        ratings: A Polars DataFrame containing user ratings.
+        user_ids: A list of user IDs to include in the map.
+
+    Returns:
+        dict[int, pl.DataFrame]: A mapping of user IDs to their respective rating dataframes.
+    """
     return {
         uid[0]: grp
         for uid, grp in ratings.filter(pl.col("user_id").is_in(user_ids)).group_by(
@@ -50,12 +81,20 @@ def evaluate_batch(
     embeddings_index: dict[int, list[float]],
     genres_index: dict[int, str],
 ) -> dict:
-    """
-    Evaluate a batch of users. Called by RQ worker tasks.
+    """Evaluates the recommendation engine for a batch of users.
 
-    Returns a partial results dict containing per-K hit/ndcg counts,
-    recommended IDs, diversity scores, and evaluated count — ready
-    to be aggregated by aggregate_results().
+    Called by RQ worker tasks. Returns a partial results dict containing
+    per-K hit/ndcg counts, recommended IDs, diversity scores, and evaluated
+    count — ready to be aggregated.
+
+    Args:
+        user_ids: A list of user IDs in this batch.
+        user_ratings_map: A dictionary mapping user IDs to their ratings.
+        embeddings_index: A dictionary mapping movie IDs to embedding vectors.
+        genres_index: A dictionary mapping movie IDs to their genres.
+
+    Returns:
+        dict: A dictionary of partial evaluation metrics.
     """
     max_k = max(EVAL_K_VALUES)
     hits: dict[int, int] = dict.fromkeys(EVAL_K_VALUES, 0)
@@ -124,15 +163,15 @@ def aggregate_results(
     partial_results: list[dict],
     catalog_size: int,
 ) -> dict[str, float]:
-    """
-    Aggregate partial results from all batches into final metrics.
+    """Aggregates partial results from all batches into final metrics.
 
     Args:
-        partial_results: list of dicts returned by evaluate_batch()
-        catalog_size:    total number of movies in the embedding catalog
+        partial_results: A list of dicts returned by evaluate_batch().
+        catalog_size: The total number of movies in the embedding catalog.
 
     Returns:
-        Final metrics dict with hit_rate@K, ndcg@K, coverage, diversity.
+        dict[str, float]: A dictionary containing final metrics like hit_rate@K,
+                          ndcg@K, coverage, and diversity.
     """
     hits: dict[int, int] = dict.fromkeys(EVAL_K_VALUES, 0)
     ndcg_scores: dict[int, float] = dict.fromkeys(EVAL_K_VALUES, 0.0)
@@ -171,7 +210,14 @@ def aggregate_results(
 
 
 def sample_users(ratings: pl.DataFrame) -> list[int]:
-    """Sample up to MOVIELENS_EVAL_SAMPLE users from the ratings DataFrame."""
+    """Samples up to MOVIELENS_EVAL_SAMPLE users from the ratings DataFrame.
+
+    Args:
+        ratings: A Polars DataFrame containing the loaded ratings.
+
+    Returns:
+        list[int]: A list of sampled user IDs.
+    """
     user_ids = ratings["user_id"].unique().to_list()
     if len(user_ids) > MOVIELENS_EVAL_SAMPLE:
         user_ids = random.sample(user_ids, MOVIELENS_EVAL_SAMPLE)
@@ -179,9 +225,11 @@ def sample_users(ratings: pl.DataFrame) -> list[int]:
 
 
 def load_indexes() -> tuple[dict[int, list[float]], dict[int, str], int]:
-    """
-    Load embeddings and genres indexes from Parquet.
-    Returns (embeddings_index, genres_index, catalog_size).
+    """Loads embeddings and genres indexes from the Parquet file.
+
+    Returns:
+        tuple: A tuple containing the embeddings dictionary, the genres
+               dictionary, and the catalog size.
     """
     embeddings_df = pl.read_parquet(
         EMBEDDINGS_PATH, columns=["movie_id", "embedding_vector", "genres"]

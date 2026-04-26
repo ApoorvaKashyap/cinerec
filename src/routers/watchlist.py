@@ -1,3 +1,9 @@
+"""Watchlist API router.
+
+This module provides endpoints for adding, removing, and retrieving
+movies from the user's watchlist.
+"""
+
 import polars as pl
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from loguru import logger
@@ -24,6 +30,15 @@ def get_watchlist(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[MovieCard]:
+    """Retrieves the user's watchlist movies.
+
+    Args:
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        list[MovieCard]: A list of up to 50 watchlist movies.
+    """
     watchlist_ids = (
         session.execute(
             select(Watchlist.movie_id)
@@ -51,6 +66,20 @@ def add_to_watchlist(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> WatchlistResponse:
+    """Adds a movie to the user's watchlist.
+
+    Enqueues an asynchronous background job to update the user's
+    ML confidence score.
+
+    Args:
+        movie_id: The ID of the movie to add.
+        request: The FastAPI request object.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        WatchlistResponse: Details about the added entry.
+    """
     # Verify movie exists in catalog
     movie_row = (
         get_lazy_frame().filter(pl.col("id") == movie_id).select(["id"]).collect()
@@ -103,6 +132,13 @@ def remove_from_watchlist(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> None:
+    """Removes a movie from the user's watchlist.
+
+    Args:
+        movie_id: The ID of the movie to remove.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+    """
     entry = session.execute(
         select(Watchlist).where(
             Watchlist.user_id == current_user.id,
@@ -127,6 +163,16 @@ def check_watchlist(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> dict:
+    """Checks if a specific movie is in the user's watchlist.
+
+    Args:
+        movie_id: The ID of the movie to check.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        dict: A dictionary containing a boolean 'added' status.
+    """
     added: bool = bool(
         session.execute(
             select(Watchlist).where(

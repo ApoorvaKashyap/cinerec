@@ -1,3 +1,9 @@
+"""Filters and cleans the raw movie catalog.
+
+This module processes the raw TMDB dataset, applying thresholds for
+votes, runtime, and release year, and deduplicates the entries.
+"""
+
 import polars as pl
 from loguru import logger
 
@@ -13,10 +19,10 @@ from src.ml.config import (
 
 
 def filter_catalog() -> int:
-    """
-    Read raw TMDB Parquet, apply catalog filtering rules, deduplicate,
-    and write movies_filtered.parquet. Returns the number of movies in
-    the filtered catalog.
+    """Reads raw TMDB Parquet, filters, deduplicates, and saves the output.
+
+    Returns:
+        int: The number of movies remaining in the filtered catalog.
     """
     raw_path = TMDB_PARQUET
     filtered_path = MOVIES_FILTERED_PATH

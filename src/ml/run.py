@@ -1,9 +1,19 @@
+"""CLI runner for the ML pipeline and evaluation tasks.
+
+This module provides command-line endpoints to trigger the pipeline
+rebuild or run the offline MovieLens evaluation suite.
+"""
+
 import sys
 
 from loguru import logger
 
 
 def main() -> None:
+    """Parses command-line arguments and routes to the appropriate task.
+
+    Expects 'pipeline' or 'evaluate <movielens_dir>' as arguments.
+    """
     if len(sys.argv) < 2:
         print("Usage:")
         print("  python -m src.ml.run pipeline")

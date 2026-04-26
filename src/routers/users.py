@@ -1,3 +1,10 @@
+"""User account and authentication API router.
+
+This module provides endpoints for user registration, login, profile
+management, avatar uploads, preferences, password changes, and
+account deletion.
+"""
+
 from __future__ import annotations
 
 import uuid
@@ -52,6 +59,16 @@ limiter = Limiter(key_func=get_remote_address)
 async def signup(
     request: Request, body: SignUpRequest, session: SessionDep
 ) -> AuthResponse:
+    """Registers a new user and returns authentication tokens.
+
+    Args:
+        request: The FastAPI request object.
+        body: The user signup details payload.
+        session: The SQLAlchemy database session.
+
+    Returns:
+        AuthResponse: The access and refresh tokens, and user profile data.
+    """
     # Check if email already exists
     existing = session.execute(
         select(User).where(User.email == body.email)
@@ -93,6 +110,16 @@ async def signup(
 async def login(
     request: Request, body: LoginRequest, session: SessionDep
 ) -> AuthResponse:
+    """Authenticates a user and returns new access and refresh tokens.
+
+    Args:
+        request: The FastAPI request object.
+        body: The user login credentials.
+        session: The SQLAlchemy database session.
+
+    Returns:
+        AuthResponse: The access and refresh tokens, and user profile data.
+    """
     user = session.execute(
         select(User).where(User.email == body.email)
     ).scalar_one_or_none()
@@ -155,6 +182,14 @@ def token(
 
 @router.get("/profile", response_model=UserProfile)
 async def get_profile(current_user: User = Depends(get_current_user)) -> UserProfile:  # noqa: B008
+    """Retrieves the authenticated user's profile details.
+
+    Args:
+        current_user: The authenticated user.
+
+    Returns:
+        UserProfile: The user's profile information.
+    """
     return UserProfile(
         id=current_user.id,
         name=current_user.name,
@@ -175,6 +210,16 @@ async def update_profile(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> UserProfile:
+    """Updates the user's basic profile details (e.g., name).
+
+    Args:
+        body: The new profile information.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        UserProfile: The updated user profile.
+    """
     if not body.name.strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -208,6 +253,18 @@ async def upload_avatar(
     session: SessionDep = None,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> dict:
+    """Uploads and updates the user's profile avatar.
+
+    Replaces any existing avatar and generates a new filename.
+
+    Args:
+        file: The uploaded image file.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        dict: A dictionary containing the new `avatar_url`.
+    """
     if file.content_type not in ALLOWED_IMAGE_TYPES:
         logger.warning(
             f"User {current_user.id} uploaded an invalid avatar file "
@@ -252,6 +309,16 @@ async def update_preferences(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> UserProfile:
+    """Updates the user's ML preferences and app theme.
+
+    Args:
+        body: The new preferences (top genres, theme).
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        UserProfile: The updated user profile.
+    """
     if len(body.top_genres) > 5:
         logger.warning(f"User {current_user.id} tried to set more than 5 top genres")
         raise HTTPException(
@@ -307,6 +374,18 @@ async def change_password(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> dict:
+    """Changes the user's account password.
+
+    Requires the current password to authorize the change.
+
+    Args:
+        body: The payload with the current and new passwords.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        dict: A success message.
+    """
     if not verify_password(body.current_password, current_user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -340,6 +419,16 @@ async def delete_account(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> dict:
+    """Permanently deletes the user's account and associated data.
+
+    Args:
+        body: The payload containing the user's password for verification.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        dict: A success message.
+    """
     if not verify_password(body.password, current_user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -369,6 +458,17 @@ async def delete_account(
 
 @router.post("/refresh", response_model=AuthResponse)
 def refresh_token(request: Request, session: SessionDep) -> AuthResponse:
+    """Generates a new access token using a valid refresh token.
+
+    The refresh token is extracted from the cookies.
+
+    Args:
+        request: The FastAPI request object.
+        session: The SQLAlchemy database session.
+
+    Returns:
+        AuthResponse: New access and refresh tokens along with user data.
+    """
     token = request.cookies.get("refresh_token")
     if not token:
         raise HTTPException(

@@ -1,3 +1,10 @@
+"""Watch history API router.
+
+This module provides endpoints to record and retrieve user watch events.
+Recording an event triggers an asynchronous background job to update the
+user's ML confidence score.
+"""
+
 import polars as pl
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from loguru import logger
@@ -22,6 +29,20 @@ def record_watch_event(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> WatchEventResponse:
+    """Records a new watch event for the user.
+
+    Based on the completion percentage, enqueues an asynchronous
+    background job to update the user's ML confidence score.
+
+    Args:
+        body: The watch event payload containing completion details.
+        request: The FastAPI request object.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        WatchEventResponse: The recorded watch event details.
+    """
     movie_row = (
         get_lazy_frame()
         .filter(pl.col("id") == body.movie_id)
@@ -80,6 +101,15 @@ def get_watch_history(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[WatchEventResponse]:
+    """Retrieves the user's most recent watch history events.
+
+    Args:
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        list[WatchEventResponse]: A list of up to 50 recent watch events.
+    """
     events = (
         session.execute(
             select(WatchHistory)

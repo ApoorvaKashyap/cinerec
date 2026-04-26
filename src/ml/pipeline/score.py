@@ -1,3 +1,9 @@
+"""Computes ranking scores and normalizes features.
+
+This module calculates Bayesian IMDB-style scores for movies and
+normalizes various features (votes, popularity, recency) to a [0, 1] scale.
+"""
+
 import polars as pl
 from loguru import logger
 
@@ -5,21 +11,24 @@ from src.ml.config import BAYESIAN_MIN_VOTES, MOVIES_FILTERED_PATH
 
 
 def _normalize(col: str) -> pl.Expr:
+    """Creates a Polars expression to normalize a column to [0, 1].
+
+    Args:
+        col: The name of the column to normalize.
+
+    Returns:
+        pl.Expr: A Polars expression for min-max normalization.
+    """
     c = pl.col(col)
     return (c - c.min()) / (c.max() - c.min())
 
 
 def compute_scores() -> None:
-    """
-    Compute Bayesian score and normalized ranking signals for each movie.
-    Overwrites movies_filtered.parquet with the new columns added.
+    """Computes Bayesian score and normalized ranking signals.
 
-    New columns:
-        bayesian_score          — IMDB-style quality score
-        norm_bayesian_score     — bayesian_score normalized to [0, 1]
-        norm_vote_count         — vote_count normalized to [0, 1]
-        norm_popularity         — popularity normalized to [0, 1]
-        norm_recency            — release_year normalized to [0, 1]
+    Overwrites movies_filtered.parquet with the new columns added, including
+    bayesian_score, norm_bayesian_score, norm_vote_count, norm_popularity,
+    and norm_recency.
     """
     logger.info("Computing Bayesian scores and normalized signals")
 

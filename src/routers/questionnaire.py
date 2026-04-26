@@ -1,3 +1,10 @@
+"""User onboarding questionnaire API router.
+
+This module provides endpoints for submitting the initial ML
+preference questionnaire, retrieving submitted answers, and checking
+the completion status.
+"""
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from loguru import logger
 from sqlalchemy import select
@@ -23,6 +30,15 @@ def get_questionnaire_status(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> QuestionnaireStatusResponse:
+    """Checks whether the user has completed the onboarding questionnaire.
+
+    Args:
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        QuestionnaireStatusResponse: The completion status and question counts.
+    """
     active_response = session.execute(
         select(QuestionnaireResponse).where(
             QuestionnaireResponse.user_id == current_user.id,
@@ -45,6 +61,16 @@ def get_questionnaire_status(
 def get_questionnaire_answers(
     session: SessionDep, current_user: User = Depends(get_current_user)
 ) -> QuestionnaireAnswersResponse:  # noqa: B008
+    """Retrieves the user's currently active questionnaire answers.
+
+    Args:
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        QuestionnaireAnswersResponse: A dictionary mapping question IDs to
+                                      lists of selected answer keys.
+    """
     active_response = session.execute(
         select(QuestionnaireResponse).where(
             QuestionnaireResponse.user_id == current_user.id,
@@ -76,6 +102,17 @@ def submit_questionnaire_route(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> dict:
+    """Submits or updates the user's questionnaire answers.
+
+    Args:
+        body: The submitted answers payload.
+        request: The FastAPI request object.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        dict: A success message.
+    """
     # Validate all question IDs are present
     missing = VALID_QUESTION_IDS - set(body.answers.keys())
     if missing:

@@ -1,3 +1,9 @@
+"""Entry point for the RQ worker.
+
+This module initializes a Redis connection and starts an RQ worker
+to process background tasks in the 'default' queue.
+"""
+
 from redis import Redis
 from rq import Worker
 

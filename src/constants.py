@@ -1,3 +1,9 @@
+"""Global constants and configuration for the application.
+
+This module defines environment-specific variables, database connections,
+JWT secrets, file paths, and application-wide settings.
+"""
+
 import os
 from enum import Enum
 from pathlib import Path
@@ -8,6 +14,8 @@ load_dotenv(".env")
 
 
 class THEMES(Enum):
+    """Enumeration of available application themes."""
+
     Light = 2
     Dark = 1
     System = 0

@@ -1,3 +1,9 @@
+"""Configuration parameters for the Machine Learning layer.
+
+This module defines paths, model selections, hyperparameters, and thresholds
+used across the recommendation engine, filtering pipeline, and evaluation logic.
+"""
+
 from src.constants import PARQUET_DIR
 
 # Paths

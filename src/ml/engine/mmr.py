@@ -1,3 +1,10 @@
+"""Maximal Marginal Relevance (MMR) re-ranking.
+
+This module provides functions to diversify recommendation results by
+balancing relevance to the user's query against redundancy among the
+selected candidates.
+"""
+
 import numpy as np
 import polars as pl
 
@@ -7,21 +14,19 @@ from src.ml.config import MMR_CANDIDATE_POOL, MMR_LAMBDA, TOP_K
 def mmr_rerank(
     ranked: pl.DataFrame, user_vector: list[float], k: int = TOP_K
 ) -> pl.DataFrame:
-    """
-    Re-rank top candidates using Maximal Marginal Relevance.
+    """Re-ranks top candidates using Maximal Marginal Relevance.
 
-    At each step selects the candidate that maximises:
+    At each step, selects the candidate that maximizes:
         MMR = λ * sim(candidate, user) - (1 - λ) * max_sim(candidate, selected)
 
     Args:
-        ranked:      DataFrame from rank(), must contain [movie_id, final_score,
-                     embedding_vector] — note this requires embedding_vector to
-                     be joined back in by the caller (recommend.py)
-        user_vector: 384-dim user preference vector
-        k:           Number of movies to return
+        ranked: DataFrame from `rank()`, containing `movie_id`, `final_score`,
+                and `embedding_vector`.
+        user_vector: The 384-dimensional user preference vector.
+        k: Number of movies to return. Defaults to TOP_K.
 
     Returns:
-        DataFrame of k rows in MMR-selected order with all original columns.
+        pl.DataFrame: A DataFrame of `k` rows in MMR-selected order.
     """
     candidates = ranked.head(MMR_CANDIDATE_POOL)
 

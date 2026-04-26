@@ -1,3 +1,9 @@
+"""Orchestrates the machine learning data pipeline.
+
+This module provides the main entry point to run the sequence of
+filtering, text generation, scoring, and embedding tasks.
+"""
+
 import time
 
 from loguru import logger
@@ -9,14 +15,16 @@ from src.ml.pipeline.text import generate_profile_texts
 
 
 def build_pipeline() -> dict[str, float | int]:
-    """
-    Run the full ML pipeline in sequence:
-        1. Filter + deduplicate raw TMDB Parquet
-        2. Generate structured profile texts
-        3. Compute Bayesian scores and normalized signals
-        4. Generate sentence-transformer embeddings
+    """Runs the full ML pipeline in sequence.
 
-    Returns a summary dict with catalog size and total build duration.
+    The sequence includes:
+        1. Filter and deduplicate raw TMDB Parquet.
+        2. Generate structured profile texts.
+        3. Compute Bayesian scores and normalized signals.
+        4. Generate sentence-transformer embeddings.
+
+    Returns:
+        dict[str, float | int]: A summary dict with catalog size and build duration.
     """
     logger.info("Starting pipeline build")
     start = time.perf_counter()

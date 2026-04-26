@@ -1,3 +1,9 @@
+"""SQLAlchemy ORM models for the database.
+
+This module defines the database schema, including users, ratings,
+watch history, watchlists, questionnaire responses, and ML state tables.
+"""
+
 from __future__ import annotations
 
 from datetime import datetime

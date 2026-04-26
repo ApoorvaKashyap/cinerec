@@ -1,3 +1,10 @@
+"""Orchestrates the offline evaluation suite.
+
+This module runs a batch-based evaluation of the recommendation engine
+using the MovieLens dataset, calculating hit rates, NDCG, coverage,
+and diversity metrics.
+"""
+
 import json
 import sys
 from datetime import datetime
@@ -19,6 +26,15 @@ BATCH_SIZE = 100
 
 
 def main(movielens_dir: str) -> None:
+    """Executes the offline evaluation pipeline.
+
+    Loads the embeddings, samples users from the MovieLens dataset,
+    runs the evaluation in batches, aggregates the results, and writes
+    the final metrics to a JSON file.
+
+    Args:
+        movielens_dir: The path to the MovieLens dataset directory.
+    """
     load_embeddings()
 
     ratings = load_movielens(movielens_dir)

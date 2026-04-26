@@ -1,3 +1,10 @@
+"""Admin API router for analytics and catalog statistics.
+
+This module provides endpoints for generating user signup metrics,
+churn profiles, genre distribution, and movie catalog details, primarily
+for use in the admin dashboard.
+"""
+
 import logging
 from collections import Counter
 from datetime import datetime, timedelta
@@ -56,7 +63,17 @@ def get_user_signup(
     session: SessionDep,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> list[dict]:
-    """Daily user signup counts, ordered chronologically."""
+    """Retrieves daily user signup counts.
+
+    Returns a chronological list of dates and the number of users who signed up.
+
+    Args:
+        session: The SQLAlchemy database session.
+        user: The authenticated admin user.
+
+    Returns:
+        list[dict]: A list of dictionaries containing 'date' and 'count'.
+    """
     try:
         results = (
             session.query(
@@ -77,9 +94,18 @@ def get_monthly_growth(
     session: SessionDep,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict:
-    """
-    Monthly signup counts keyed by YYYY-MM, plus a growth_rate field
-    showing the percentage change from the previous month.
+    """Calculates monthly signup counts and recent growth rate.
+
+    Returns signup counts bucketed by month (YYYY-MM) along with the
+    percentage change from the previous month.
+
+    Args:
+        session: The SQLAlchemy database session.
+        user: The authenticated admin user.
+
+    Returns:
+        dict: A dictionary containing 'monthly' counts, 'new_users' in the
+              current month, and the 'growth_rate'.
     """
     try:
         month_trunc = func.date_trunc("month", User.created_at)
@@ -118,9 +144,20 @@ def get_churn_risk_profile(
     session: SessionDep,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict:
-    """
-    Buckets users into Active / Slipping / Churned based on last_login.
-    Users with a NULL last_login are counted separately as Never Logged In.
+    """Buckets users by churn risk based on their last login.
+
+    Categories:
+        - Active: Logged in within the last 7 days.
+        - Slipping: Logged in between 8 and 30 days ago.
+        - Churned: Logged in more than 30 days ago.
+        - Never Logged In: Null last login.
+
+    Args:
+        session: The SQLAlchemy database session.
+        user: The authenticated admin user.
+
+    Returns:
+        dict: Counts of users in each risk category.
     """
     try:
         now = datetime.utcnow()
@@ -160,9 +197,15 @@ def get_average_lifespan(
     session: SessionDep,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict:
-    """
-    Average duration between account creation and last login.
-    Returns days as a float, plus total users included in the calculation.
+    """Calculates the average duration between account creation and last login.
+
+    Args:
+        session: The SQLAlchemy database session.
+        user: The authenticated admin user.
+
+    Returns:
+        dict: A dictionary containing 'average_lifespan_days' and the
+              number of 'users_included'.
     """
     try:
         avg_span = (
@@ -205,7 +248,15 @@ def get_genre_distribution(
     session: SessionDep,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict:
-    """Most rated genres across all users derived from rating genre_tags."""
+    """Retrieves the most rated genres across all users.
+
+    Args:
+        session: The SQLAlchemy database session.
+        user: The authenticated admin user.
+
+    Returns:
+        dict: A mapping of genre names to their total rating counts.
+    """
     try:
         rows = session.execute(
             select(Rating.genre_tag, func.count(Rating.id).label("count"))
@@ -224,7 +275,15 @@ def get_top_rated_genres(
     session: SessionDep,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict:
-    """Average rating per genre (minimum 10 ratings), highest first."""
+    """Calculates the average rating per genre (minimum 10 ratings).
+
+    Args:
+        session: The SQLAlchemy database session.
+        user: The authenticated admin user.
+
+    Returns:
+        dict: A mapping of genre names to their average rating and count.
+    """
     try:
         rows = session.execute(
             select(
@@ -256,9 +315,17 @@ def get_top_rated_genres(
 def get_movie_details(
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict:
-    """
-    Catalog size metrics — raw vs filtered, genre and decade breakdown,
-    top movies by popularity, and hidden gems by bayesian score.
+    """Retrieves aggregate statistics about the movie catalog.
+
+    Includes raw vs filtered sizes, genre and decade breakdowns,
+    top movies by popularity, and hidden gems. Returns degraded metrics
+    if the filtered catalog is missing.
+
+    Args:
+        user: The authenticated admin user.
+
+    Returns:
+        dict: Catalog metrics and lists of top movies.
     """
     try:
         raw_lf = get_raw_lf()

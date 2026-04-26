@@ -1,3 +1,10 @@
+"""Vector search and embedding caching.
+
+This module handles the loading of the movie embeddings into memory
+(or GPU if available) and performs fast cosine similarity searches
+against user vectors.
+"""
+
 import numpy as np
 import polars as pl
 import torch
@@ -18,10 +25,11 @@ _device: torch.device = torch.device("cuda" if torch.cuda.is_available() else "c
 
 
 def load_embeddings() -> None:
-    """
-    Load movie_embeddings.parquet into memory, cache the normalised
-    embeddings matrix on GPU, and load the sentence-transformer model.
-    Called once at application startup.
+    """Loads embeddings and the model into memory.
+
+    Caches the normalized embeddings matrix on the appropriate device
+    (GPU if available) and loads the SentenceTransformer model.
+    Should be called once at application startup.
     """
     global _movie_ids, _embeddings_matrix, _raw_embeddings, _metadata, _model
 
@@ -50,23 +58,31 @@ def load_embeddings() -> None:
 
 
 def get_model() -> SentenceTransformer:
-    """Return the cached sentence-transformer model."""
+    """Retrieves the cached sentence-transformer model.
+
+    Returns:
+        SentenceTransformer: The loaded embedding model.
+
+    Raises:
+        RuntimeError: If the model has not been loaded.
+    """
     if _model is None:
         raise RuntimeError("Model not loaded — call load_embeddings() at startup")
     return _model
 
 
 def cosine_search(user_vector: list[float]) -> pl.DataFrame:
-    """
-    Compute cosine similarity between user_vector and every movie embedding.
+    """Computes cosine similarity between a user vector and all movie embeddings.
 
     Args:
-        user_vector: 384-dim preference vector (questionnaire or behaviour)
+        user_vector: The 384-dimensional preference vector.
 
     Returns:
-        Polars DataFrame with columns [movie_id, similarity, norm_bayesian_score,
-        norm_vote_count, norm_popularity, norm_recency, vote_count, genres],
-        sorted by similarity descending.
+        pl.DataFrame: A Polars DataFrame containing movie metadata and
+                      computed similarity scores, sorted descending.
+
+    Raises:
+        RuntimeError: If embeddings are not loaded.
     """
     if _embeddings_matrix is None or _movie_ids is None or _metadata is None:
         raise RuntimeError("Embeddings not loaded — call load_embeddings() at startup")
@@ -87,9 +103,16 @@ def cosine_search(user_vector: list[float]) -> pl.DataFrame:
 
 
 def get_raw_embeddings() -> tuple[np.ndarray, list[int]]:
-    """
-    Return the raw (unnormalised) embeddings matrix on CPU and corresponding
-    movie IDs. Used by MMR to avoid re-reading from disk.
+    """Retrieves the raw (unnormalized) embeddings matrix and movie IDs.
+
+    Used by the MMR algorithm to avoid re-reading embeddings from disk.
+
+    Returns:
+        tuple[np.ndarray, list[int]]: The raw embeddings matrix on CPU,
+                                      and a list of corresponding movie IDs.
+
+    Raises:
+        RuntimeError: If embeddings are not loaded.
     """
     if _raw_embeddings is None or _movie_ids is None:
         raise RuntimeError("Embeddings not loaded — call load_embeddings() at startup")

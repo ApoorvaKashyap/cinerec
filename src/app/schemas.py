@@ -1,3 +1,9 @@
+"""Pydantic schemas for data validation and serialization.
+
+This module contains the Pydantic models used to define and validate
+the shapes of incoming requests and outgoing responses across the API.
+"""
+
 from enum import Enum
 
 from pydantic import BaseModel, EmailStr, Field

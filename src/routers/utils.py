@@ -1,3 +1,9 @@
+"""Utility and health check API router.
+
+This module provides administrative endpoints to check the health and
+status of infrastructure components such as Redis and RQ workers.
+"""
+
 from fastapi import APIRouter, Depends, Request
 from loguru import logger
 from rq.worker import Worker
@@ -10,6 +16,14 @@ router = APIRouter(tags=["utils"])
 
 @router.get("/")
 async def utils(user: User = Depends(require_admin)) -> dict[str, list[str]]:  # noqa: B008
+    """Lists available utility endpoints.
+
+    Args:
+        user: The authenticated admin user.
+
+    Returns:
+        dict[str, list[str]]: A list of available routes.
+    """
     logger.info(f"Utils info requested by {user.id}")
     return {"available": ["redis", "workers"]}
 
@@ -19,7 +33,15 @@ async def redis_health(
     request: Request,
     user: User = Depends(require_admin),  # noqa: B008
 ) -> dict[str, str]:
-    """Check Redis connection status."""
+    """Checks the Redis connection status.
+
+    Args:
+        request: The FastAPI request object.
+        user: The authenticated admin user.
+
+    Returns:
+        dict[str, str]: The connection status.
+    """
     logger.info(f"Redis health check requested by {user.id}")
     try:
         conn = request.app.state.queue.connection
@@ -33,7 +55,15 @@ async def redis_health(
 
 @router.get("/workers")
 async def worker_status(request: Request, user: User = Depends(require_admin)) -> dict:  # noqa: B008
-    """List all active RQ workers and their current jobs."""
+    """Lists all active RQ workers and their current jobs.
+
+    Args:
+        request: The FastAPI request object.
+        user: The authenticated admin user.
+
+    Returns:
+        dict: A count and list of active workers with their states.
+    """
     logger.info(f"Worker status requested by {user.id}")
     try:
         conn = request.app.state.queue.connection

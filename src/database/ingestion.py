@@ -1,3 +1,9 @@
+"""Data ingestion utilities for the application.
+
+This module contains functions for handling the upload and conversion
+of CSV data (such as TMDB datasets) into Parquet format for faster querying.
+"""
+
 import os
 
 import dateutil.parser
@@ -12,6 +18,19 @@ async def convert_to_parquet(
     file: UploadFile,
     output_path: str = str(TMDB_PARQUET.absolute()),
 ) -> int:
+    """Converts an uploaded CSV file to a Parquet file.
+
+    Reads a CSV file containing movie data, filters out rows without
+    an overview or with an invalid release date, sorts by popularity,
+    and saves the result as a Parquet file.
+
+    Args:
+        file: The uploaded CSV file.
+        output_path: The destination path for the Parquet file. Defaults to TMDB_PARQUET.
+
+    Returns:
+        int: 1 if successful, 0 if an error occurred.
+    """
     try:
         await file.seek(0)
         parent_dir = os.path.dirname(output_path)

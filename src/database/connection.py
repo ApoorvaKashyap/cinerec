@@ -1,3 +1,9 @@
+"""Database connection and session management.
+
+This module provides the SQLAlchemy engine, a function to initialize
+database tables, and a FastAPI dependency for injecting database sessions.
+"""
+
 from collections.abc import Generator
 from typing import Annotated
 
@@ -13,6 +19,11 @@ engine = create_engine(DATABASE_URL)
 
 
 def create_db_and_tables() -> None:
+    """Creates database tables if they do not exist.
+
+    Inspects the database and iterates over all declared ORM models,
+    creating any missing tables.
+    """
     inspector = inspect(engine)
     logger.info("Creating database tables...")
     for table in Base.metadata.tables.values():
@@ -21,6 +32,11 @@ def create_db_and_tables() -> None:
 
 
 def get_session() -> Generator[Session]:
+    """Provides a database session generator.
+
+    Yields:
+        Session: A SQLAlchemy database session object.
+    """
     with Session(engine) as session:
         yield session
 

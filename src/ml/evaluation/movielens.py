@@ -1,3 +1,9 @@
+"""MovieLens dataset loader for evaluation.
+
+This module reads MovieLens ratings and links, maps the IDs to TMDB,
+and filters the dataset to match the current embedding catalog.
+"""
+
 from pathlib import Path
 
 import polars as pl
@@ -7,20 +13,18 @@ from src.ml.config import EMBEDDINGS_PATH, MOVIELENS_MIN_RATINGS
 
 
 def load_movielens(movielens_dir: str | Path) -> pl.DataFrame:
-    """
-    Load MovieLens ratings, map to TMDB IDs, and filter to movies
-    present in the embedding catalog.
+    """Loads and filters MovieLens ratings.
 
-    Expects the following files in movielens_dir:
-        ratings.csv — userId, movieId, rating, timestamp
-        links.csv   — movieId, imdbId, tmdbId
+    Expects 'ratings.csv' and 'links.csv' in the given directory. It maps
+    MovieLens IDs to TMDB IDs, drops missing links, and filters out movies
+    not present in the embedding catalog, as well as users with fewer than
+    the required minimum ratings.
 
     Args:
-        movielens_dir: path to the directory containing MovieLens CSV files
+        movielens_dir: The path to the directory containing MovieLens CSV files.
 
     Returns:
-        Polars DataFrame with columns [user_id, tmdb_id, rating] containing
-        only catalog movies and users with >= MOVIELENS_MIN_RATINGS ratings.
+        pl.DataFrame: A Polars DataFrame with columns [user_id, tmdb_id, rating].
     """
     movielens_dir = Path(movielens_dir)
     logger.info(f"Loading MovieLens ratings from {movielens_dir}")

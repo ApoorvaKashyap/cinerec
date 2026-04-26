@@ -1,3 +1,10 @@
+"""Background task workers for the ML layer.
+
+This module contains RQ task functions that handle computationally heavy
+or long-running operations like pipeline rebuilds, state updates, and
+batch evaluation asynchronously.
+"""
+
 import datetime
 import json
 import math
@@ -18,9 +25,12 @@ from src.ml.pipeline.build import build_pipeline
 
 
 def run_pipeline_rebuild() -> dict[str, float | int]:
-    """
-    RQ task — run the full ML pipeline rebuild.
-    Enqueued by the admin endpoint, runs in the background.
+    """Runs the full ML pipeline rebuild as a background task.
+
+    Enqueued by the admin endpoint.
+
+    Returns:
+        dict[str, float | int]: A dictionary of pipeline build results.
     """
     logger.info("RQ task: pipeline rebuild started")
     result = build_pipeline()
@@ -34,18 +44,14 @@ def update_user_confidence(
     movie_id: int | None = None,
     is_positive: bool = False,
 ) -> None:
-    """
-    RQ task — update a user's ML state after a behavioural signal.
+    """Updates a user's ML state after a behavioural signal.
 
     Args:
-        user_id:     ID of the user
-        signal_type: one of SIGNAL_WEIGHTS keys — explicit_rating, watch_high,
-                     watch_mid, watchlist_add, watch_low
-        movie_id:    TMDB movie ID, required when is_positive=True
-        is_positive: True if the signal indicates the user liked the movie
-                     (rating >= 4 or watch_completion > 80%). When True the
-                     movie embedding is folded into the behaviour vector as a
-                     running average.
+        user_id: ID of the user.
+        signal_type: One of the SIGNAL_WEIGHTS keys (e.g., explicit_rating, watch_high).
+        movie_id: TMDB movie ID, required when is_positive is True.
+        is_positive: True if the signal indicates the user liked the movie.
+                     If True, the movie embedding is folded into the behaviour vector.
     """
     weight = SIGNAL_WEIGHTS.get(signal_type, 0.0)
     if weight == 0.0:
@@ -81,11 +87,13 @@ def update_user_confidence(
 
 
 def _update_behaviour_vector(state: UserMLState, movie_id: int) -> None:
-    """
-    Fold a liked movie's embedding into the user's behaviour vector
-    using an incremental running average:
-        new_vector = (old_vector * n + movie_embedding) / (n + 1)
-    where n is the number of positive signals so far.
+    """Folds a liked movie's embedding into the user's behaviour vector.
+
+    Uses an incremental running average based on the number of positive signals.
+
+    Args:
+        state: The UserMLState database model instance.
+        movie_id: The TMDB movie ID to retrieve the embedding for.
     """
     embeddings_df = (
         pl.scan_parquet(EMBEDDINGS_PATH)
@@ -118,17 +126,17 @@ def run_evaluation_batch(
     user_ids: list[int],
     movielens_dir: str,
 ) -> dict:
-    """
-    RQ task — evaluate a batch of users and return partial results.
+    """Evaluates a batch of users and returns partial results.
+
     Each worker loads its own embeddings and ratings independently.
 
     Args:
-        batch_id:     index of this batch (for logging)
-        user_ids:     list of MovieLens user IDs to evaluate
-        movielens_dir: path to MovieLens dataset directory
+        batch_id: The index of this batch for logging purposes.
+        user_ids: A list of MovieLens user IDs to evaluate.
+        movielens_dir: The path to the MovieLens dataset directory.
 
     Returns:
-        Partial results dict from evaluate_batch()
+        dict: A dictionary of partial evaluation results.
     """
     from src.ml.engine.search import load_embeddings
     from src.ml.evaluation.metrics import (
@@ -159,20 +167,18 @@ def run_evaluation_aggregate(
     catalog_size: int,
     output_path: str,
 ) -> dict[str, float]:
-    """
-    RQ task — aggregate partial results from all evaluation batches
-    and write final metrics to evaluation_results.json.
+    """Aggregates partial results from evaluation batches.
 
-    Depends on all batch jobs completing first — enqueue with
-    depends_on=batch_jobs in the router.
+    Writes the final computed metrics to a JSON file. Depends on all batch jobs
+    completing first.
 
     Args:
-        batch_job_ids: RQ job IDs of all completed batch jobs
-        catalog_size:  total movies in embedding catalog
-        output_path:   absolute path to write evaluation_results.json
+        batch_job_ids: RQ job IDs of all completed batch jobs.
+        catalog_size: Total number of movies in the embedding catalog.
+        output_path: Absolute path to write the evaluation_results.json.
 
     Returns:
-        Final metrics dict.
+        dict[str, float]: The final aggregated metrics dictionary.
     """
     from redis import Redis
     from rq.job import Job

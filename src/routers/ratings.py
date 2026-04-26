@@ -1,3 +1,10 @@
+"""Movie rating API router.
+
+This module provides endpoints for users to submit, retrieve, and delete
+explicit movie ratings. Submitting a rating enqueues an asynchronous
+update to the user's ML confidence score.
+"""
+
 import polars as pl
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from loguru import logger
@@ -20,6 +27,20 @@ async def submit_rating(
     body: RatingSubmitRequest,
     user: User = Depends(get_current_user),  # noqa: B008
 ) -> RatingResponse:
+    """Submits a new rating or updates an existing one for a movie.
+
+    Enqueues an asynchronous background job to update the user's
+    ML behaviour confidence based on the rating.
+
+    Args:
+        request: The FastAPI request object (for accessing RQ queue).
+        session: The SQLAlchemy database session.
+        body: The rating payload.
+        user: The authenticated user.
+
+    Returns:
+        RatingResponse: The saved rating record.
+    """
     movie_row = (
         get_lazy_frame()
         .filter(pl.col("id") == body.movie_id)
@@ -91,6 +112,14 @@ def delete_rating(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa : B008
 ) -> None:
+    """Deletes a user's rating for a specific movie.
+
+    Args:
+        movie_id: The ID of the movie rating to delete.
+        request: The FastAPI request object.
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+    """
     rating = session.execute(
         select(Rating).where(
             Rating.user_id == current_user.id,
@@ -114,6 +143,15 @@ def get_user_ratings(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> list[RatingResponse]:
+    """Retrieves all ratings submitted by the user.
+
+    Args:
+        session: The SQLAlchemy database session.
+        current_user: The authenticated user.
+
+    Returns:
+        list[RatingResponse]: A list of the user's ratings ordered by date.
+    """
     ratings = (
         session.execute(
             select(Rating)

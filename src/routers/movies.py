@@ -1,3 +1,10 @@
+"""Movie catalog and search API router.
+
+This module provides endpoints for fuzzy searching movies, retrieving
+popular or top-rated movies by genre, and fetching individual movie details
+from the Parquet catalog.
+"""
+
 import polars as pl
 from fastapi import APIRouter, HTTPException, Query, status
 from loguru import logger
@@ -15,6 +22,11 @@ _genres = [g.title() for g in get_all_genres()]
 
 @router.get("/search_data")
 def prep_search_data() -> list[SearchInfo]:
+    """Retrieves a base set of movies for client-side search autocomplete.
+
+    Returns:
+        list[SearchInfo]: A list of simplified movie records.
+    """
     try:
         results: list[SearchInfo] = []
         res = (
@@ -58,6 +70,14 @@ async def search_movies(
         ..., min_length=3, description="The movie title to search for"
     ),
 ) -> list[MovieCard]:
+    """Performs a fuzzy search against the movie catalog by title.
+
+    Args:
+        movie_name: The title string to search for.
+
+    Returns:
+        list[MovieCard]: Up to 10 matching movies sorted by match score.
+    """
     global _lf
     try:
         # Perform the fuzzy search
@@ -78,6 +98,14 @@ async def search_movies(
 
 @router.get("/genre-top/{genre}")
 async def get_genre_top(genre: str) -> list[MovieCard]:
+    """Retrieves the most popular movies for a specific genre.
+
+    Args:
+        genre: The genre name to filter by.
+
+    Returns:
+        list[MovieCard]: Up to 10 popular movies in the given genre.
+    """
     global _lf
     try:
         results = (
@@ -98,6 +126,11 @@ async def get_genre_top(genre: str) -> list[MovieCard]:
 
 @router.get("/genres")
 async def get_genres() -> list[str]:
+    """Retrieves the list of all available genres.
+
+    Returns:
+        list[str]: A list of genre names.
+    """
     global _lf, _genres
     try:
         return _genres
@@ -110,6 +143,11 @@ async def get_genres() -> list[str]:
 
 @router.get("/popular")
 async def get_popular() -> list[MovieCard]:
+    """Retrieves the most popular movies overall.
+
+    Returns:
+        list[MovieCard]: Up to 10 popular movies.
+    """
     global _lf
     try:
         results = (
@@ -129,6 +167,11 @@ async def get_popular() -> list[MovieCard]:
 
 @router.get("/")
 def fetch_all() -> dict[str, list[MovieCard]]:
+    """Retrieves top popular movies grouped by genre.
+
+    Returns:
+        dict[str, list[MovieCard]]: A mapping of genres to their top 20 movies.
+    """
     global _lf
     try:
         base = (
@@ -172,6 +215,14 @@ def fetch_all() -> dict[str, list[MovieCard]]:
 
 @router.get("/{movie_id}")
 async def get_movie(movie_id: int) -> MovieCard:
+    """Retrieves detailed information for a specific movie.
+
+    Args:
+        movie_id: The TMDB ID of the movie.
+
+    Returns:
+        MovieCard: The movie details.
+    """
     global _lf
     try:
         result = _lf.filter(pl.col("id") == movie_id).limit(1).collect()
