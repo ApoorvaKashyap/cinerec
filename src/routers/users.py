@@ -252,15 +252,15 @@ async def update_preferences(
     session: SessionDep,
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> UserProfile:
-    if len(body.top_genres) > 3:
-        logger.warning(f"User {current_user.id} tried to set more than 3 top genres")
+    if len(body.top_genres) > 5:
+        logger.warning(f"User {current_user.id} tried to set more than 5 top genres")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Maximum 3 top genres allowed.",
         )
 
     available = get_all_genres()
-    invalid = [g for g in body.top_genres if g not in available]
+    invalid = [g for g in body.top_genres if g.lower() not in available]
     if invalid:
         logger.warning(
             f"User {current_user.id} tried to set invalid genres: {', '.join(invalid)}"

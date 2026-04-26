@@ -20,6 +20,7 @@ from src.database.connection import create_db_and_tables
 from src.ml.config import EMBEDDINGS_PATH
 from src.ml.engine.search import load_embeddings
 from src.routers import (
+    admin,
     dashboard,
     data,
     movies,
@@ -130,6 +131,7 @@ async def global_exception_handler(request: Request, exc: Exception) -> JSONResp
     )
 
 
+app.include_router(admin.router, prefix="/api/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(data.router, prefix="/data/v1")
 app.include_router(movies.router, prefix="/api/v1")
