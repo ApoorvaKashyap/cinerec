@@ -95,6 +95,28 @@ To build and view the documentation locally:
    ```
 3. Open `docs/build/html/index.html` in your web browser to view the interactive documentation.
 
+## Testing
+
+The project includes a pytest test suite covering authentication, Pydantic schema validation, ML ranking/re-ranking logic, evaluation metrics, and utility functions — all without requiring a database or GPU.
+
+### Running the Tests
+
+```bash
+uv run pytest tests/ -v
+```
+
+### Test Coverage
+
+| Module | Tests |
+|---|---|
+| `src/app/auth.py` | Password hashing, JWT creation & decoding, expiry and invalid-key handling |
+| `src/app/schemas.py` | Request/response validation, field constraints, enum completeness |
+| `src/utils/time.py` | UTC/local time generation, ISO formatting |
+| `src/ml/pipeline/text.py` | Profile text construction, keyword deduplication |
+| `src/ml/engine/rank.py` | Dual-band ranking formula, sort order, row count |
+| `src/ml/engine/mmr.py` | MMR diversity, uniqueness, edge cases (zero vector, k > pool) |
+| `src/ml/evaluation/metrics.py` | NDCG correctness, embedding averaging, unknown-ID handling |
+
 ## License
 
 This project was developed as part of the MCA program at IGNOU (MCSP-232). For academic integrity, please reference appropriately if using any components.
