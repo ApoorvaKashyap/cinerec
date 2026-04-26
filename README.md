@@ -78,6 +78,23 @@ Stores and retrieves movie metadata with support for searching, filtering by gen
 
 Loads MovieLens datasets and enriches metadata using OMDB/TMDB APIs for posters, plots, and streaming platform links.
 
+## Documentation
+
+The backend API and internal modules are fully documented using Sphinx.
+
+To build and view the documentation locally:
+
+1. Ensure you have the development dependencies installed:
+   ```bash
+   uv sync
+   ```
+2. Navigate to the `docs/` directory and build the HTML files:
+   ```bash
+   cd docs
+   make html
+   ```
+3. Open `docs/build/html/index.html` in your web browser to view the interactive documentation.
+
 ## License
 
 This project was developed as part of the MCA program at IGNOU (MCSP-232). For academic integrity, please reference appropriately if using any components.
