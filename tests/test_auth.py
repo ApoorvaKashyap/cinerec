@@ -115,6 +115,8 @@ class TestJWTTokens:
     def test_decode_token_with_wrong_secret_raises(self):
         """Tokens signed with a different secret should fail decoding."""
         payload = {"sub": "1", "type": "access"}
-        token = jwt.encode(payload, "wrong_secret", algorithm=ALGORITHM)
+        token = jwt.encode(
+            payload, "wrong_secret_key_that_is_32bytes!", algorithm=ALGORITHM
+        )
         with pytest.raises(jwt.InvalidTokenError):
             decode_token(token)

@@ -4,8 +4,7 @@ This module provides a TimeUtils class with static methods for
 retrieving consistent UTC and local timestamps.
 """
 
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from datetime import UTC, datetime
 
 
 class TimeUtils:
@@ -18,7 +17,7 @@ class TimeUtils:
         Returns:
             datetime: A timezone-aware datetime object representing the current UTC time.
         """
-        return datetime.now(ZoneInfo("UTC"))
+        return datetime.now(UTC)
 
     @staticmethod
     def get_current_time_str() -> str:
@@ -40,12 +39,12 @@ class TimeUtils:
 
     @staticmethod
     def get_local_time_tz() -> datetime:
-        """Gets the current time in the local timezone.
+        """Gets the current time in the local system timezone.
 
         Returns:
             datetime: A timezone-aware datetime object representing the local time.
         """
-        return datetime.now(ZoneInfo("localtime"))
+        return datetime.now().astimezone()
 
     @staticmethod
     def get_local_time_str() -> str:
