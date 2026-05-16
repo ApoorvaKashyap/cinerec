@@ -1,8 +1,27 @@
 """Shared pytest fixtures for the CineRec test suite."""
 
+import sys
+from unittest.mock import MagicMock, patch
+
 import numpy as np
 import polars as pl
 import pytest
+
+
+# Mock database at module level to prevent import errors
+@pytest.fixture(scope="session", autouse=True)
+def mock_database_engine():
+    """Mock the database engine to prevent connection errors during imports."""
+    with patch.dict(
+        sys.modules, {"psycopg": MagicMock(), "psycopg.errors": MagicMock()}
+    ):
+        yield
+
+
+@pytest.fixture
+def mock_db_session():
+    """Provides a mocked database session for testing."""
+    return MagicMock()
 
 
 @pytest.fixture
