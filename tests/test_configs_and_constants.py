@@ -58,40 +58,40 @@ class TestMLConfig:
 
     def test_model_config(self):
         """Test ML model configuration."""
-        from src.ml.config import MODEL_NAME, EMBEDDING_DIM
+        from src.ml.config import EMBEDDING_MODEL, EMBEDDING_DIM
 
-        assert MODEL_NAME == "sentence-transformers/all-MiniLM-L6-v2"
+        assert EMBEDDING_MODEL == "all-MiniLM-L6-v2"
         assert EMBEDDING_DIM == 384
 
     def test_search_config(self):
         """Test search configuration."""
-        from src.ml.config import TOP_K_CANDIDATES, DIVERSITY_LAMBDA
+        from src.ml.config import MMR_CANDIDATE_POOL, MMR_LAMBDA
 
-        assert TOP_K_CANDIDATES == 100
-        assert DIVERSITY_LAMBDA == 0.7
+        assert MMR_CANDIDATE_POOL == 100
+        assert MMR_LAMBDA == 0.7
 
     def test_ranking_config(self):
         """Test ranking configuration."""
         from src.ml.config import (
-            POPULARITY_THRESHOLD,
-            VOTE_COUNT_THRESHOLD,
-            HIDDEN_GEM_BOOST,
-            STANDARD_RECENCY_WEIGHT,
+            POPULAR_THRESHOLD,
+            MIN_VOTE_COUNT,
+            STANDARD_WEIGHTS,
+            HIDDEN_GEM_WEIGHTS,
         )
 
-        assert POPULARITY_THRESHOLD == 50
-        assert VOTE_COUNT_THRESHOLD == 500
-        assert HIDDEN_GEM_BOOST == 1.5
-        assert STANDARD_RECENCY_WEIGHT == 0.1
+        assert POPULAR_THRESHOLD == 1000
+        assert MIN_VOTE_COUNT == 100
+        assert STANDARD_WEIGHTS["similarity"] == 0.65
+        assert HIDDEN_GEM_WEIGHTS["similarity"] == 0.80
 
     def test_evaluation_config(self):
         """Test evaluation configuration."""
-        from src.ml.config import EVAL_K_VALUES, EVAL_SAMPLE_SIZE
+        from src.ml.config import EVAL_K_VALUES, MOVIELENS_EVAL_SAMPLE
 
         assert isinstance(EVAL_K_VALUES, list)
-        assert 5 in EVAL_K_VALUES
         assert 10 in EVAL_K_VALUES
-        assert EVAL_SAMPLE_SIZE == 100
+        assert 20 in EVAL_K_VALUES
+        assert MOVIELENS_EVAL_SAMPLE == 2000
 
 
 class TestMLInit:
